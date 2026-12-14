@@ -375,13 +375,13 @@ We'd like to thank everyone who contributed to this release:
 
 Or just reference the generator in code:
 
-```markdown
+````markdown
 ```{r}
 #| echo: false
 #| eval: false
 usethis::use_tidy_thanks("rstudio/bslib", from = "v0.6.1")
 ```
-```
+````
 
 ## CSS Customization
 
