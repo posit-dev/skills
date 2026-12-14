@@ -1,10 +1,10 @@
 ---
 name: pr-create
-description: Creates a pull request from current changes, monitors GitHub CI, and debugs any failures until CI passes. Activate when the user says "create pr", "make a pr", "open pull request", "submit pr", "pr for these changes", or wants to get their current work into a reviewable PR. Assumes the project uses git, is hosted on GitHub, and has GitHub Actions CI with automated checks (lint, build, tests, etc.). Does NOT merge - stops when CI passes and provides the PR link.
+description: Use when the user wants to get current work into a pull request, e.g. "create pr", "make a pr", "open pull request", "submit pr", "pr for these changes". Creates the PR, then monitors GitHub CI and fixes failures. Does not merge.
 compatibility: Requires task-tracking tools (TaskCreate, TaskUpdate, TaskList); designed for harnesses that provide them, such as Claude Code
 metadata:
   author: Garrick Aden-Buie (@gadenbuie)
-  version: "1.5"
+  version: "1.6"
 license: MIT
 ---
 
@@ -146,28 +146,15 @@ git log --oneline <base-branch>..HEAD
 git diff <base-branch>...HEAD --stat
 ```
 
-**5b. Draft the PR title and body:**
+**5b. Draft the PR title and body with `pr-description`:**
 
-Follow the project's PR conventions if documented in AGENTS.md or CLAUDE.md. Otherwise:
+Delegate the writing to the `pr-description` skill. Do not write the description yourself. Hand it the branch, the base branch, and any issue references or plan the user mentioned, and let it gather the rest of the material.
 
-- **Title:** Under 70 characters, describes the change
-- **Body:** Start with issue references on the first line (e.g. `Closes #45`), then a structured description:
+`pr-description` saves a draft file whose first line is `# <title>` and whose remaining lines are the body. Use the title and body from that file unchanged, except for edits the user requests in Step 5c.
 
-```markdown
-[issue references: Fixes #...]
+Follow the project's PR conventions if documented in AGENTS.md or CLAUDE.md, such as a title format or required sections, and pass them along to `pr-description`.
 
-## Summary
-<summary>
-
-## Verification
-<how to verify>
-```
-
-Summary: Give an overview of the changes in the PR. The target audience is an experienced developer who works in this code base and needs to be informed about design or architectural changes. Highlight key decisions, structures and patterns.
-
-Write PR descriptions with one physical line per paragraph and list item. Do not hard-wrap Markdown prose. Internal references to list items should be phrased "item N" and not "#N" to avoid creating links to unrelated issues on GitHub.
-
-Verification: include an example that demonstrates the changes in the PR as seen or used by the intended audience. For code packages, include a small, reproducible example. For apps and interfaces, describe the steps required to see the new behavior.
+If `pr-description` is not available, write a short title (under 70 characters) and a body that starts with issue references, then explains what changed, why, and any judgment calls a reviewer should check. Keep each paragraph and list item on one source line.
 
 **5c. Preview and get user approval:**
 
@@ -190,7 +177,7 @@ TaskUpdate:
 - metadata: {"reviewer": "<github-handle>"}
 ```
 
-Present the PR draft to the user for review. If the `plannotator-annotate` skill is available, write the PR draft to a temporary file and use the skill to request feedback from the user on the title, body, and reviewer.
+Present the PR draft to the user for review. If the `plannotator-annotate` skill is available, use it on the draft file from Step 5b to request feedback from the user on the title and body, and ask about the reviewer separately. If the user requests changes to the description, have `pr-description` revise the draft file instead of patching it by hand.
 
 Follow up with an `AskUserQuestion` call to confirm before moving forward.
 
@@ -259,7 +246,7 @@ git push -u origin <branch-name>
 
 Create the PR as a **draft** so it is not prematurely sent for review while CI is still running.
 
-**GitHub's markdown parser renders every newline literally — do not wrap long lines in the PR body. Write each paragraph as a single unbroken line.**
+Use the approved title and body from the draft file. Keep the body's line structure as drafted: GitHub renders every newline literally, so do not re-wrap it.
 
 ```bash
 gh pr create --draft --title "<approved-title>" --body "$(cat <<'EOF'
