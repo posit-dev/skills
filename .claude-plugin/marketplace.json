@@ -30,6 +30,7 @@
       "strict": false,
       "skills": [
         "./github/pr-create",
+        "./github/pr-description",
         "./github/pr-threads-address",
         "./github/pr-threads-resolve"
       ]

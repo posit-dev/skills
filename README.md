@@ -22,6 +22,7 @@ General-purpose developer skills useful across any language, project type, or co
 Skills for GitHub pull request workflows — creating PRs, addressing review feedback, and resolving threads.
 
 - **[pr-create](./github/pr-create/)** - Creates a pull request from current changes, monitors GitHub CI, and debugs any failures until CI passes
+- **[pr-description](./github/pr-description/)** - Write or revise a PR description that orients a reviewer to the context, the reasons, and the judgment calls behind a change
 - **[pr-threads-address](./github/pr-threads-address/)** - Review all unresolved PR review threads, address them by making necessary code changes, and commit the changes appropriately
 - **[pr-threads-resolve](./github/pr-threads-resolve/)** - Bulk resolve unresolved PR review threads
 
