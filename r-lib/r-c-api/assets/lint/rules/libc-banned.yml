@@ -1,0 +1,14 @@
+id: libc-banned
+language: C
+severity: error
+message: >-
+  CRAN-flagged libc call: printf/fprintf/puts family (use Rprintf or Rf_error),
+  rand/srand/random (use R's RNG: GetRNGstate(), unif_rand(), PutRNGstate()),
+  abort/exit/system (longjmp out with Rf_error, or signal with R_CheckUserInterrupt).
+  snprintf/vsnprintf are the allowed form of sprintf.
+note: review-checklist.md H.39
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: "^(printf|fprintf|vprintf|vfprintf|sprintf|vsprintf|puts|fputs|putchar|putc|fputc|rand|srand|random|srandom|abort|exit|_Exit|system)$"

@@ -1,0 +1,18 @@
+id: protect-in-loop
+language: C
+severity: warning
+message: >-
+  PROTECT() inside a loop grows the protection stack on every iteration
+  ("protect(): protection stack overflow"). Use PROTECT_WITH_INDEX() with
+  REPROTECT(), or accumulate into one protected container.
+note: review-checklist.md A.6
+rule:
+  pattern:
+    context: PROTECT($X);
+    selector: call_expression
+  inside:
+    any:
+      - kind: for_statement
+      - kind: while_statement
+      - kind: do_statement
+    stopBy: end

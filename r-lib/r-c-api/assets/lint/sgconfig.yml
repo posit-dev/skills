@@ -1,0 +1,10 @@
+# ast-grep config for the r-c-api rules. Run with:
+#   ast-grep scan --config <this file> src/
+# or through lint-c-api.sh, which passes the paths for you.
+ruleDirs:
+  - rules
+# Sources that are not yours to change; globs are relative to the directory you
+# run from, so `**/name.c` works from anywhere in the package.
+# ignores:
+#   - "**/yyjson.c"
+#   - "**/rlang/**"

@@ -1,0 +1,11 @@
+id: set-string-elt-value
+language: C
+severity: error
+message: >-
+  SET_STRING_ELT(x, i, v) takes a CHARSXP; Rf_mkString() returns a STRSXP. Use
+  Rf_mkChar()/Rf_mkCharCE() for the value.
+note: review-checklist.md E.21
+rule:
+  pattern:
+    context: SET_STRING_ELT($V, $I, Rf_mkString($S));
+    selector: call_expression

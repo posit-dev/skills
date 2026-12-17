@@ -1,0 +1,22 @@
+id: error-format-string
+language: C
+severity: error
+message: >-
+  Rf_error()/Rf_warning() with a non-literal format string: a % in the message
+  becomes a format directive. Use Rf_error("%s", msg), and snprintf() over
+  sprintf().
+note: review-checklist.md E.26
+rule:
+  all:
+    - kind: call_expression
+    - has:
+        field: function
+        regex: "^Rf_(error|warning)$"
+    - has:
+        field: arguments
+        has:
+          nthChild: 1
+          not:
+            any:
+              - kind: string_literal
+              - kind: concatenated_string

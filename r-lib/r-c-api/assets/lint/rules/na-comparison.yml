@@ -1,0 +1,14 @@
+id: na-comparison
+language: C
+severity: error
+message: >-
+  Comparing a double to NA_REAL with == or != is never true. Use ISNAN()
+  (NA or NaN), ISNA() (NA only), or R_IsNA()/R_IsNaN(). (Comparing an int to
+  NA_INTEGER is fine: NA_INTEGER is an ordinary int value.)
+note: review-checklist.md C.16
+rule:
+  any:
+    - pattern: $X == NA_REAL
+    - pattern: NA_REAL == $X
+    - pattern: $X != NA_REAL
+    - pattern: NA_REAL != $X

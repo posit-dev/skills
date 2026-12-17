@@ -1,0 +1,11 @@
+id: r-tmpnam
+language: C
+severity: warning
+message: >-
+  R_tmpnam() memory is owned by R: release it with R_free_tmpnam(), never
+  free().
+note: review-checklist.md I.51
+rule:
+  pattern:
+    context: R_tmpnam($X);
+    selector: call_expression

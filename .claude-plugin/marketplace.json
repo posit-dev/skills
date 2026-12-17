@@ -57,6 +57,7 @@
         "./r-lib/r-cran-extrachecks",
         "./r-lib/r-lifecycle",
         "./r-lib/r-package-development",
+        "./r-lib/r-c-api",
         "./r-lib/r-cli-app",
         "./r-lib/r-mirai",
         "./alt-text",
