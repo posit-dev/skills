@@ -1,0 +1,15 @@
+id: bare-remap-name
+language: C
+severity: warning
+message: >-
+  Bare remapped API name: write the Rf_ spelling (allocVector() ->
+  Rf_allocVector()). A package header that defines R_NO_REMAP turns this into a
+  compile error; a package that does not leaves the reader guessing which API
+  is meant. The name list is the R_NO_REMAP block of Rinternals.h.
+note: r-api-cookbook.md, the header preamble (SKILL.md rule 1)
+rule:
+  kind: call_expression
+  has:
+    field: function
+    kind: identifier
+    regex: "^(CreateTag|DropDims|ExtractSubset|FixupDigits|FixupWidth|GetArrayDimnames|GetColNames|GetMatrixDimnames|GetOption1|GetOptionDigits|GetOptionWidth|GetRowNames|NonNullStringMatch|PairToVectorList|PrintValue|S3Class|ScalarComplex|ScalarInteger|ScalarLogical|ScalarRaw|ScalarReal|ScalarString|StringBlank|VectorToPairList|acopy_string|addMissingVarsToNewEnv|alloc3DArray|allocArray|allocFormalsList2|allocFormalsList3|allocFormalsList4|allocFormalsList5|allocFormalsList6|allocLang|allocList|allocMatrix|allocS4Object|allocSExp|allocVector|allocVector3|any_duplicated|any_duplicated3|applyClosure|arraySubscript|asBool|asChar|asCharacterFactor|asComplex|asInteger|asLogical|asLogical2|asRboolean|asReal|asS4|charIsASCII|charIsLatin1|charIsUTF8|classgets|coerceVector|conformable|cons|copyListMatrix|copyMatrix|copyMostAttrib|copyVector|countContexts|defineVar|dimgets|dimnamesgets|duplicate|duplicated|elt|errorcall|eval|findFun|findFun3|findFunctionForBody|findVar|findVarInFrame|findVarInFrame3|fixSubset3Args|getAttrib|getCharCE|gsetVar|inherits|install|installChar|installDDVAL|installNoTrChar|installS3Signature|installTrChar|isArray|isBasicClass|isComplex|isDataFrame|isEnvironment|isExpression|isFactor|isFunction|isInteger|isLanguage|isList|isLogical|isMatrix|isNewList|isNull|isNumber|isNumeric|isObject|isOrdered|isPairList|isPrimitive|isReal|isS4|isScalarString|isString|isSymbol|isTs|isUnmodifiedSpecSym|isUnordered|isUnsorted|isUserBinop|isValidString|isValidStringF|isVector|isVectorAtomic|isVectorList|isVectorizable|lang1|lang2|lang3|lang4|lang5|lang6|lastElt|lazy_duplicate|lcons|length|lengthgets|list1|list2|list3|list4|list5|list6|listAppend|match|matchE|mkChar|mkCharCE|mkCharLen|mkCharLenCE|mkNamed|mkString|namesgets|ncols|nlevels|nrows|nthcdr|pmatch|printwhere|protect|psmatch|reEnc|reEnc3|readS3VarsFromFrame|setAttrib|setVar|shallow_duplicate|str2type|stringPositionTr|stringSuffix|substitute|topenv|translateChar|translateChar0|translateCharUTF8|type2char|type2rstr|type2str|type2str_nowarn|unprotect|unprotect_ptr|warningcall|warningcall_immediate|xlength|xlengthgets)$"

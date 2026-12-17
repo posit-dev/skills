@@ -128,6 +128,7 @@ The rules, one YAML file per rule (the file name is the rule id):
 | `assets/lint/rules/libc-banned.yml` | `printf`, `sprintf`, `puts`, `rand`, `abort`, `exit`, `system` | H.39 |
 | `assets/lint/rules/non-api-entry-point.yml` | `ATTRIB`, `DATAPTR`, `VECTOR_PTR`, `SETLENGTH`, `Rf_findVar*`, … | H.40 |
 | `assets/lint/rules/r-tmpnam.yml` | `R_tmpnam()` without `R_free_tmpnam()` | I.51 |
+| `assets/lint/rules/bare-remap-name.yml` | a call through the bare remapped name (`allocVector()`, `length()`) instead of the `Rf_` spelling; the names are the `R_NO_REMAP` block of `Rinternals.h` | SKILL.md rule 1 |
 
 **Copying it into a package.** When the pass should be part of the package's own `make` targets and CI — not something that needs the skill installed to run — copy the whole directory rather than the individual files: the script reads `sgconfig.yml` from its own directory, so the copy is self-contained at any path.
 
