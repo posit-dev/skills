@@ -89,7 +89,7 @@ Write, review, and debug C code in R packages in the style of r-lib packages. Us
 - `memory-and-gc.md` — the GC model, protection rules and idioms, scratch memory, state that outlives a call, external pointers and finalizers
 - `r-api-cookbook.md` — entry points, types, vectors, strings and encoding, lists, calling R from C, errors, interrupts, progress bars from C, RNG, Rmath and numerical code, and the non-API replacement table
 - `package-integration.md` — `src/` layout, `init.c` registration, `Makevars`, C standards, portability rules, threads, cross-package C APIs (including cli's progress bar C API), and a complete worked example
-- `style.md` — the recommended plain-C conventions first (layout, naming, protection counting, errors, globals, formatting), then the rlang/vctrs dialect (`r_obj*`, `KEEP`/`FREE`, `r_abort`, shelter objects, clang-format)
+- `style.md` — the recommended plain-C conventions first (layout, naming, protection counting, errors, globals, formatting), then the rlang/vctrs dialect (`r_obj*`, `KEEP`/`FREE`, `r_abort`, shelter objects, clang-format); `templates/clang-format` holds the formatter config
 - `r-version-compat.md` — supporting an older R floor: C99∩C23 rules, `R_VERSION` guards and backport shims, a table of version floors per entry point, version-independent spellings, and testing on the old R
 - `testing-and-debugging.md` — the edge-case matrix, rchk, gctorture, valgrind, ASAN/UBSAN, profiling, debuggers
 - `ci-and-checks.md` — the CI layers, setting up the R-hub workflow (`rhub_setup()`/`rhub_check()`) and running it on a schedule, the R-hub platform table for the compiled-code checks, running the r-hub containers locally with `r-check`, and local knobs (`R_GCTORTURE`, `VALGRIND_OPTS`, warning flags)
@@ -103,6 +103,7 @@ Write, review, and debug C code in R packages in the style of r-lib packages. Us
 - Tomas Kalibera's [Common PROTECT errors](https://blog.r-project.org/posts/common-protect-errors/) and the [rchk](https://github.com/kalibera/rchk) documentation
 - [R-hub](https://github.com/r-hub/rhub) platforms for rchk, valgrind and the sanitizers, the [r-hub containers](https://r-hub.github.io/containers/), and the [r-hub actions](https://github.com/r-hub/actions) workflow and platform list
 - The `src/` of [r-lib/rlang](https://github.com/r-lib/rlang), [r-lib/vctrs](https://github.com/r-lib/vctrs), and [r-lib/cli](https://github.com/r-lib/cli)
+- [r-lib/rray](https://github.com/r-lib/rray): its `AGENTS.md` and sources for the per-feature C file layout, the diff reading passes (protection, long vectors), the long-vector test recipe, and the `templates/clang-format` config tuned to match `air format .`
 
 ### `r-cran-status`
 

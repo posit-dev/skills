@@ -35,6 +35,11 @@ pkg/
   `usethis::use_c()` gitignores them).
 - Entry points are `.Call` functions; the R wrapper is the public API and does
   the validation, coercion and error messages a user should see.
+- In the rlang/vctrs dialect the umbrella header goes away and each feature gets
+  a `src/{name}.c` and `src/{name}.h` pair (rray's `broadcast.c` /
+  `broadcast.h`). The feature header includes `"rlang.h"` and declares only the
+  **internal** functions other files call; an `ffi_*()` entry point is declared
+  in no header — only `init.c` names it.
 
 ## You usually do not need a `src/Makevars`
 
@@ -64,6 +69,31 @@ Rules when you do:
 - Windows variants: `Makevars.win`, `Makevars.ucrt` (`.ucrt` wins on R ≥ 4.2.0).
   Most packages need neither.
 - LF endings, trailing newline.
+
+## Vendoring the rlang C library
+
+A dialect package (`style.md`) carries rlang's C library in tree rather than
+importing it. What goes in `src/`:
+
+```
+src/
+├── rlang.c            # #include "rlang/rlang.c" — one compilation unit
+├── rlang/             # verbatim copy of r-lib/rlang's src/rlang/ (~80 files)
+└── Makevars           # PKG_CPPFLAGS = -I./rlang
+```
+
+- Copy `src/rlang/` from the rlang release you target, byte for byte; never edit
+  it. Refresh by copying again when rlang changes.
+- `src/rlang.c` is only the include point so the library compiles in one
+  translation unit (`R_NO_REMAP` and the R headers are pulled in by
+  `rlang/rlang.h`).
+- The one Makevars line is `PKG_CPPFLAGS = -I./rlang`.
+- Initialise from `.onLoad()`, which is the second stage of two-stage init: a
+  registered `ffi_<pkg>_init_library(ns)` calls `r_init_library(ns)` and then
+  your own `*_init_globals()`/`*_init_syms()` (the package's pre-parsed calls,
+  symbols and preserved constants).
+- `r_init_library()` must run before any package code that touches rlang
+  globals, which is why it happens in `.onLoad()` and not in `R_init_<pkg>()`.
 
 ## Registration: every entry point goes in `src/init.c`
 
@@ -114,6 +144,10 @@ void attribute_visible R_init_pkg(DllInfo *dll) {
   `<R_ext/Visibility.h>` and matters only when you also hide symbols.
 - Write real prototypes (in `pkg.h`): C23 requires correct argument lists, and
   they catch arity mismatches between the table and the definition.
+- In the dialect, `init.c` declares the registered `ffi_*()` functions with
+  `extern` instead of including feature headers: adding a feature then never
+  touches a shared header, and `init.c` stays independent of the internal header
+  graph. Tables are kept alphabetical there too.
 - Only `R_init_<pkg>` and the entry points are non-static.
 - Keep **two-stage initialisation**: `R_init_<pkg>()` registers routines;
   anything that needs the namespace environment (symbols bound in R, pre-parsed

@@ -202,17 +202,22 @@ Rf_warning("NAs introduced by coercion to integer range.");
   block — match the file.
 - Comment *why*, not what. A protection or ownership decision, a surprising
   invariant, a pointer into R internals all deserve a line; `i++` does not.
+  Match the package's policy exactly, though: some projects allow no comments in
+  C at all (rray), and an agent adding helpful-looking comments to a
+  comment-free codebase is not being helpful.
 - Format with a consistent tool if you have one; there is no canonical plain-C
-  clang-format in r-lib. Don't reformat unrelated code.
+  clang-format in r-lib. Don't reformat unrelated code. (The dialect has an
+  enforced config and the opposite rule — see Formatting below.)
 
 ---
 
 # The rlang/vctrs dialect
 
 Used by `rlang` and `vctrs`, and by new Posit packages that are vctrs-adjacent
-(`sparsevctrs`). It is built on a **vendored copy of the rlang C library** in
-`src/rlang/`, which supplies the types, macros and helpers below. Never edit
-the vendored copy; refresh it from rlang.
+(`sparsevctrs`, `rray`). It is built on a **vendored copy of the rlang C library**
+in `src/rlang/`, which supplies the types, macros and helpers below. Never edit
+the vendored copy; refresh it from rlang. The vendoring mechanics are in
+`package-integration.md`.
 
 ## Types and naming
 
@@ -239,6 +244,11 @@ enum r_type { R_TYPE_null = 0, R_TYPE_symbol = 1, ..., R_TYPE_integer = 13, ... 
 - Every file-local helper is `static`, with its prototype in
   `src/decl/<file>-decl.h` — a header with **no include guard and no includes**,
   included last by exactly one `.c` file, so the entry point can read top-down.
+- Prefer the rlang wrapper over the raw R API: `r_length()` not `Rf_length()`,
+  `r_attrib_get()` plus an `r_null` check not `Rf_isArray()`, `r_globals.na_int`
+  not `NA_INTEGER`, `r_int_cbegin()`/`r_dbl_cbegin()` then index over
+  `INTEGER(x)[i]`.
+- `const` on everything that can be: locals, and read-only data pointers.
 
 ## Protection
 
@@ -315,7 +325,20 @@ return p_vec;                     /* caller does KEEP(p_vec->shelter) */
 
 ## Formatting
 
-`rlang/src/.clang-format` is the only enforced C formatter in r-lib:
+Use the config in `templates/clang-format` (from r-lib/rray, tuned over years to
+match the layout `air format .` gives the R code in the same package): copy it to
+`src/.clang-format`, and in a dialect package run
+
+```bash
+clang-format -i src/*.c src/*.h
+```
+
+over **all** src files after every C change, not just the changed ones —
+formatting that drifts file by file shows up as noise in every later diff. Set
+`IndentWidth: 4` if the package follows rlang rather than vctrs/Air.
+
+`rlang/src/.clang-format` is the other enforced r-lib C formatter, and the two
+agree except on indent width:
 
 ```yaml
 IndentWidth: 4
@@ -329,8 +352,8 @@ SortIncludes: Never
 BreakBeforeTernaryOperators: true
 ```
 
-- 80 columns, 4-space indent in rlang, 2-space in vctrs; `case` labels not
-  indented; closing `)` of a wrapped parameter list on its own line.
+- 80 columns, 4-space indent in rlang, 2-space in vctrs and rray; `case` labels
+  not indented; closing `)` of a wrapped parameter list on its own line.
 - `//` comments in rlang and vctrs (`/* */` in cli).
 - C99+ is assumed: `<stdbool.h>`, designated initialisers, declarations at first
   use, `static inline`, `__VA_ARGS__`. Avoid `true`/`false`/`bool` as identifiers

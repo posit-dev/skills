@@ -2,7 +2,9 @@
 
 Everything here is a hard rule. Protection bugs are the single largest source of
 crash-and-corrupt bugs in R packages, and they fail silently on small inputs and
-then crash on CRAN under `gctorture()`.
+then crash on CRAN's checks. Reading the diff for them (see the passes in
+`review-checklist.md`) plus rchk is how they get found; `gctorture` is not a
+verification tool (see `testing-and-debugging.md`).
 
 Source: Writing R Extensions §5.9.1 (handling the effects of garbage collection),
 §5.9.13 (named objects and copying), §5.13 (external pointers), §6.1 (memory

@@ -1,0 +1,25 @@
+# Copy to src/.clang-format (or the package root) and run
+#   clang-format -i src/*.c src/*.h
+# over all src files after every C change.
+#
+# From r-lib/rray (.clang-format), where it was tuned over several years to
+# match the layout `air format .` gives the R code in the same package.
+# Set IndentWidth to 4 if the package follows rlang rather than vctrs/Air.
+IndentWidth: 2
+ContinuationIndentWidth: 2
+SortIncludes: Never
+BinPackArguments: false
+BinPackParameters: false
+InsertBraces: true
+PointerAlignment: Left
+SpaceAfterCStyleCast: true
+Cpp11BracedListStyle: true
+AllowAllArgumentsOnNextLine: false
+AllowAllParametersOfDeclarationOnNextLine: false
+AllowShortEnumsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: None
+AlignAfterOpenBracket: BlockIndent
+AlignOperands: DontAlign
+BreakBeforeTernaryOperators: true
+BreakAfterReturnType: Automatic
+PenaltyReturnTypeOnItsOwnLine: 10000

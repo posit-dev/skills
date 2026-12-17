@@ -7,13 +7,15 @@ Source: Writing R Extensions "Debugging" (§4.3 checking memory access, §4.4
 debugging compiled code, §4.5 link-time optimisation), "Creating R packages"
 (§1.3.1), Kalibera's rchk documentation, the r-hub documentation, and the test
 suites of rlang and vctrs. Facts marked **(verified)** were checked on R 4.6.1.
+The long-vector test recipe and the review passes are from `AGENTS.md` of
+[r-lib/rray](https://github.com/r-lib/rray).
 
 ## Symptom → tool
 
 | Symptom | Most likely cause | Tool that finds it |
 |---|---|---|
-| Crash or wrong answer after an allocation | SEXP unprotected across an allocation | **rchk** (static), `gctorture()` |
-| `"stack imbalance in .Call"` warning | PROTECT/UNPROTECT not balanced | read the code, `gctorture()` |
+| Crash or wrong answer after an allocation | SEXP unprotected across an allocation | **rchk** (static), the reading pass in `review-checklist.md`, `gctorture2()` on one small case |
+| `"stack imbalance in .Call"` warning | PROTECT/UNPROTECT not balanced | read the code, then `gctorture2()` on one small case |
 | Crash only on some inputs or large vectors | `int` overflow, zero-length pointer, ALTREP | edge-case tests, UBSAN |
 | Nondeterministic wrong results | freed memory, or mutating a shared input | valgrind, ASAN |
 | Wrong values, no crash | uninitialised `Rf_allocVector` memory or `R_alloc` memory | valgrind `--track-origins=yes` |
@@ -57,7 +59,12 @@ For each argument, and for the vector as a whole:
   the cheapest way to notice you used it. `1:(2^31)` is a free compact sequence
   (stored as a double) that works for code reading element by element, but
   `REAL()` on it would need ~16 GB. Gate real long-vector tests behind
-  `skip_on_cran()` and an opt-in env var
+  `skip_on_cran()` and an opt-in env var. The cheap recipe (rray's): a
+  `skip_if_not_testing_long_vectors()` helper reading an env var, a raw array
+  with dimensions like `c(2^16, 2^15)` to keep memory low, an assertion on the
+  **last** element — that is where an `int` overflow shows — and the suite run
+  with `<PKG>_TESTING_LONG_VECTORS=true`. Every new exported function and new C
+  code path gets one of these tests.
 - **encodings**: UTF-8, latin1 and `"bytes"` strings through any argument that
   becomes a `CHARSXP`
 - **numeric extremes**: `.Machine$integer.max`, sums that overflow to
@@ -132,10 +139,14 @@ local_gctorture <- function(frame = parent.frame()) {
 - Most effective with an R built `--enable-strict-barrier` (a build option for
   R, not for a package): every GC becomes full, freed nodes are marked, and
   accessors report the old type when handed one.
-- **A clean gctorture run is not evidence of GC safety.** sparsevctrs and r-lib
-  treat it as too slow to rely on and lean on rchk plus review. Keep a
-  `skip_on_cran()`-guarded gctorture test for a small allocation-heavy case,
-  and run rchk for the rest.
+- **A clean gctorture run is not evidence of GC safety, and torture is not the
+  way to look for protection bugs.** `gctorture(TRUE)` and `R_GCTORTURE=1` are
+  far too slow to run over a suite: rray's rules say never to use them for this
+  at all, and the check that actually finds these bugs is a reading pass over
+  the diff (`review-checklist.md`) followed by rchk. If you do reach for
+  torture, use a large step (`R_GCTORTURE=25 R_GCTORTURE_WAIT=100`) on one
+  small, allocation-heavy case behind `skip_on_cran()`; a failure is a bug you
+  found, and a clean run is not a bug you ruled out.
 
 ## 4. valgrind
 

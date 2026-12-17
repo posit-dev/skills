@@ -196,10 +196,12 @@ the patterns in `review-checklist.md`.
   double-free and uninitialised-use paths in your own `.c` files. Neither is
   used by CRAN, both are noisy with R's macros; a `PKG_CFLAGS = -fanalyzer`
   experiment on one file is the cheap way to try it.
-- **gctorture in the test suite**, without changing the code:
+- **gctorture in the test suite**, without changing the code. Use a large step:
+  `step = 1` (a full collection per allocation) is impractically slow even for
+  one call and is not how protection bugs get found — that is rchk plus the
+  reading pass in `review-checklist.md`.
 
   ```bash
-  R_GCTORTURE=1 Rscript -e 'testthat::test_local()'   # = gctorture2(step = 1)
   R_GCTORTURE=25 R_GCTORTURE_WAIT=100 Rscript -e 'testthat::test_local()'
   R CMD check --use-gct pkg_*.tar.gz                   # examples + tests
   ```

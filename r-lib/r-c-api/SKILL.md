@@ -95,10 +95,18 @@ reference wins.
    R CMD build . && R CMD check --as-cran pkg_*.tar.gz
    ```
 
+   Then do the two reading passes from `references/review-checklist.md` — the
+   protection pass (for each touched `SEXP`/`r_obj*`, name its next consumer and
+   whether it allocates first) and the long-vector pass (each touched size,
+   stride and count is `R_xlen_t`, not `int`) — and, if the package has a
+   `.clang-format`, run `clang-format -i src/*.c src/*.h` over all src files
+   (`templates/clang-format`).
+
    Then run rchk and the sanitizers (`references/testing-and-debugging.md` for
    the tools, `references/ci-and-checks.md` for where to run them: R-hub, the
-   containers, or locally); `R CMD check --use-gct` and `--use-valgrind` are the
-   local fallbacks.
+   containers, or locally); `R CMD check --use-valgrind` and `gctorture2()` on
+   one small case are the local fallbacks (`gctorture` is not a substitute for
+   the reading passes or rchk).
 
 A complete, annotated example (C source, `init.c`, `NAMESPACE`, R wrapper) is at
 the end of `references/package-integration.md`. Read it before writing your
@@ -124,6 +132,7 @@ Report each finding as file, line, the pattern, and the fix.
 | `references/memory-and-gc.md` | the GC model, protection rules and idioms, error exits, `R_alloc` vs `R_Calloc`, state that outlives a call, external pointers and finalizers, "never modify inputs", ALTREP data pointers |
 | `references/package-integration.md` | `src/` layout, registration and `init.c`, entry point naming, `Makevars` rules, C standards, the tightening C API, portability rules, threads and OpenMP, C APIs for other packages (including cli's progress bar C API), complete worked example, submission checklist |
 | `references/style.md` | the recommended plain-C conventions first (layout, naming, protection counting, errors, globals, formatting), then the rlang/vctrs dialect: `r_obj*`, `KEEP`/`FREE`, `r_abort`, shelter objects, clang-format; plus what neither dialect does |
+| `templates/clang-format` | the clang-format config for the dialect (from r-lib/rray, laid out to match `air format .`); copy to `src/.clang-format` |
 | `references/r-version-compat.md` | C99∩C23 rules, `R_VERSION` guards and backport shims, a table of which entry points exist from which R version, version-independent spellings, testing on the old R |
 | `references/testing-and-debugging.md` | test patterns and the edge-case matrix, rchk, gctorture, valgrind, ASAN/UBSAN, allocation profiling, lldb/gdb |
 | `references/ci-and-checks.md` | the CI layers, setting up the R-hub workflow (`rhub_setup()`/`rhub_check()`), the platform table (rchk, valgrind, clang-asan, clang-ubsan, gcc-asan, m1-san, c23, lto, nold), running the r-hub containers locally with `r-check`, local flags and env knobs |
@@ -136,6 +145,8 @@ Writing R Extensions (Creating R packages §1, System and foreign language
 interfaces §5, The R API §6, Debugging §4); R NEWS for 4.5.0 and 4.6.0 and the
 installed headers of R 2.15.3–4.6.1 (for the version floors); Kalibera's "Common
 PROTECT errors" and rchk documentation; the R-hub and r-lib/actions
-documentation; the `src/` of r-lib/rlang, r-lib/vctrs and r-lib/cli; and
-[r-internals](https://hadley.github.io/r-internals/) — the per-entry-point
-status of each API function, and the traps recorded with it.
+documentation; the `src/` of r-lib/rlang, r-lib/vctrs and r-lib/cli; the
+`AGENTS.md` and sources of [r-lib/rray](https://github.com/r-lib/rray) (for the
+file layout, the reading passes, the formatter config and the long-vector test
+recipe); and [r-internals](https://hadley.github.io/r-internals/) — the
+per-entry-point status of each API function, and the traps recorded with it.

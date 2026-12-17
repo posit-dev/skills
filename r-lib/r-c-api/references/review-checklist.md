@@ -7,7 +7,24 @@ categories are ordered by how often they are the actual bug.
 Sources: Tomáš Kalibera's "Common PROTECT errors" (R blog, 2019-04-18) and rchk
 PROTECT guide, Writing R Extensions §5.9.1/§5.16/§6.23,
 [r-internals](https://hadley.github.io/r-internals/) for the per-entry-point
-traps in section I, and the r-lib sources.
+traps in section I, [r-lib/rray](https://github.com/r-lib/rray) for the reading
+passes below, and the r-lib sources.
+
+## Before calling a C change done: two reading passes
+
+Run these as separate, explicit passes over the diff — the same way formatting
+is a separate step, not folded into "look the code over once". They are the
+check that finds protection bugs and long-vector bugs, so do them before you
+report the change finished.
+
+1. **The protection pass.** For every new or touched `SEXP`/`r_obj*`, name the
+   function it is next passed to or read by, and check whether that function
+   allocates before it protects or consumes the value. A value is not safe just
+   because it looks used immediately — the callee's own allocations count.
+2. **The long-vector pass.** For every new or touched size, location, stride or
+   count, check that it is `R_xlen_t`/`r_ssize` and not `int`. Look hardest at
+   `(int)` casts, `int` loop counters, and products of dimensions: a single
+   dimension fits in an `int`, its product may not.
 
 ## A. Garbage collection and protection
 
