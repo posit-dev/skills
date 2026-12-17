@@ -105,8 +105,9 @@ SEXP ffi_scale(SEXP x, SEXP centre, SEXP scale) {
 - Nothing you define may start with `R_` (that is R's namespace).
 - `const` on locals that don't change, and on read-only pointers
   (`const double *px = REAL_RO(x)`).
-- Only the three-argument `ffi_<name>(SEXP x, SEXP y, SEXP z)` shape for entry
-  points: they take and return `SEXP`, and convert immediately to C values.
+- Entry points all have one shape, whatever their arity:
+  `SEXP ffi_<name>(SEXP x, ...)` — they take and return `SEXP`, and convert to
+  C values immediately.
 
 ## Entry points and naming the R side
 

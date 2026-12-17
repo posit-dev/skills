@@ -15,7 +15,7 @@ The long-vector test recipe and the review passes are from `AGENTS.md` of
 | Symptom | Most likely cause | Tool that finds it |
 |---|---|---|
 | Crash or wrong answer after an allocation | SEXP unprotected across an allocation | **rchk** (static), the reading pass in `review-checklist.md`, `gctorture2()` on one small case |
-| `"stack imbalance in .Call"` warning | PROTECT/UNPROTECT not balanced | read the code, then `gctorture2()` on one small case |
+| `stack imbalance in '.Call'` warning | PROTECT/UNPROTECT not balanced | read the code, then `gctorture2()` on one small case |
 | Crash only on some inputs or large vectors | `int` overflow, zero-length pointer, ALTREP | edge-case tests, UBSAN |
 | Nondeterministic wrong results | freed memory, or mutating a shared input | valgrind, ASAN |
 | Wrong values, no crash | uninitialised `Rf_allocVector` memory or `R_alloc` memory | valgrind `--track-origins=yes` |
@@ -35,9 +35,11 @@ internal coverage (they are in the package namespace, so a test can write
 ```r
 test_that("scale_c() handles edge cases", {
   expect_identical(scale_c(double()), double())
-  expect_identical(scale_c(c(1, NA, 3)), c(-1, NA, 1))
-  expect_identical(scale_c(1L), 0)                  # integer coerced
-  expect_snapshot(error = TRUE, scale_c("a"))       # message from C
+  expect_identical(scale_c(c(1, 2, 3)), c(-1, 0, 1))
+  expect_identical(scale_c(c(1, NA, 3)), (c(1, NA, 3) - 2) / sqrt(2))
+  expect_snapshot(error = TRUE, scale_c(1L))     # the R wrapper's error
+  # the C error; reachable through the native symbol, not through scale_c()
+  expect_snapshot(error = TRUE, .Call(ffi_scale, "a", NA_real_, NA_real_))
 })
 ```
 
@@ -132,7 +134,7 @@ local_gctorture <- function(frame = parent.frame()) {
 }
 ```
 
-- `gctorture2(step, wait, inhibit_release = TRUE)` gives finer control;
+- `gctorture2(step, wait, inhibit_release = FALSE)` gives finer control;
   `R_GCTORTURE=<step>` starts torture at session start.
 - `R CMD check --use-gct` runs examples, tests and vignettes under
   `gctorture(TRUE)`; set `_R_CHECK_GCT_N_=<n>` to use `gctorture2(n)`.

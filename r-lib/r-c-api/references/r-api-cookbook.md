@@ -98,9 +98,10 @@ these diverge from the R-level predicates:
   `Rf_isVectorAtomic(R_NilValue)` is false where `is.atomic(NULL)` is true. When
   the C check has to match an R wrapper's, test `TYPEOF()`.
 - `Rf_isVector()` ignores attributes and is true for lists and expressions.
-- `Rf_isInteger()` is also true for factors (`Rf_isNumber()` is not): factors are
-  `INTSXP`, `INTEGER(x)` gives the codes, and `Rf_asCharacterFactor()` the
-  labels.
+- `Rf_isInteger()` and `Rf_isNumber()` are both **false** for factors — it is
+  `TYPEOF(x) == INTSXP`, not `Rf_isInteger()`, that is true. Factors are
+  `INTSXP`, `INTEGER(x)` gives the codes, `Rf_asCharacterFactor()` the labels,
+  and `Rf_isFactor()` tests for one.
 
 Coercion: `Rf_coerceVector(x, REALSXP)` does not dispatch on class (unlike
 `as.numeric()`) and allocates, so protect the result. It signals an R error when
@@ -295,14 +296,16 @@ SEXP res = PROTECT(Rf_eval(call, env));
 - Environment lookups run arbitrary R code: `R_getVar()` triggers active
   bindings and forces promises, so `PROTECT()` the result and hold no pointers
   across it. It errors on a miss — `R_getVarEx(sym, rho, inherits, R_NilValue)`
-  and `R_existsVarInFrame()` are the soft forms. `R_ParentEnv()` errors on
-  `R_EmptyEnv`, so guard any walk up the parent chain.
+  and `R_existsVarInFrame()` are the soft forms. `R_ParentEnv(R_EmptyEnv)`
+  returns `R_NilValue` rather than erroring — it does the same for
+  `R_NilValue` — so a walk up the parent chain has to stop on
+  `env == R_EmptyEnv` itself.
 - Closures: `R_ClosureFormals()`, `R_ClosureBody()`, `R_ClosureEnv()`
   (R ≥ 4.5.0); `R_ClosureExpr()` returns the unevaluated body even when the
   closure is byte-compiled, which `R_BytecodeExpr()` detects. Assume a function
   you did not get from `parse()` is compiled: never treat a body as a plain
   language object.
-- Parsing from C: `R_ParseVector()` (or `R_ParseString()`, R ≥ 4.4.0) returns an
+- Parsing from C: `R_ParseVector()` (or `R_ParseString()`, R ≥ 4.3.0) returns an
   `EXPRSXP` plus a `ParseStatus` — check it is `PARSE_OK` before evaluating the
   elements with `Rf_eval()`. `R_ParseEvalString()` parses and evaluates at once.
 
@@ -516,7 +519,7 @@ R CMD check reports these; fix them rather than suppressing the note.
 | `Rf_findVar`(InFrame) | `R_getVar`, `R_getVarEx`, `R_existsVarInFrame` |
 | `Rf_allocSExp`, `SET_TYPEOF` | `R_NewEnv`, `R_mkClosure`, `Rf_allocLang` |
 | `SETLENGTH` | `Rf_lengthgets`, `Rf_xlengthgets` |
-| `VECTOR_PTR` | `VECTOR_ELT` (the macro now throws an error) |
+| `VECTOR_PTR` | `VECTOR_ELT` (removed in R 4.6.0; it compiled and threw at runtime in 4.5.x) |
 | `R_lsInternal` | `R_lsInternal3` (experimental) |
 | `PRVALUE`, `PRCODE`, `SET_PRENV` | `R_GetBindingType`, `R_DelayedBindingExpression`, `R_ForcedBindingExpression` (R ≥ 4.6.0, experimental) |
 | `ENVFLAGS`, `SET_ENVFLAGS` | `R_EnvironmentIsLocked`, `R_LockEnvironment` |
@@ -527,8 +530,11 @@ R CMD check reports these; fix them rather than suppressing the note.
 | `R_GetCurrentEnv` | pass `environment()` down from R |
 | `isFrame` | `Rf_isDataFrame` |
 | `R_data_class` | `R_class` |
-| `Rf_length`, `LENGTH` | `Rf_xlength`, `XLENGTH` (for anything that may be long) |
 | `NAMED`, `SET_NAMED` | `MAYBE_SHARED`, `MAYBE_REFERENCED`, `MARK_NOT_MUTABLE` |
+
+`Rf_length()`/`LENGTH()` are still API and are fine for anything that cannot be
+long; they are only wrong for long vectors — see the rules under "Vectors and
+lengths" above.
 
 ## Where this comes from
 

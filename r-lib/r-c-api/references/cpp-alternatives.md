@@ -18,13 +18,14 @@ Status of the options (verified 2026-12):
 | Option | Latest | Notes |
 |---|---|---|
 | `Rcpp` | 1.1.2 (2026-07) | 3,492 reverse `LinkingTo`; very well maintained |
-| `cpp11` | 0.5.5 (2026-05) | r-lib's own; lifecycle **stable**; header-only and vendorable (`cpp11::vendor_cpp11()`); 128 reverse `LinkingTo` |
+| `cpp11` | 0.5.5 (2026-05) | r-lib's own; lifecycle **stable**; header-only and vendorable (`cpp11::cpp_vendor()`); 128 reverse `LinkingTo` |
 | `extendr` | crate 0.9.0, `rextendr` 0.5.0 (2026-04) | Rust; CRAN has a Rust policy (vendored crates, `SystemRequirements: Cargo (Rust's package manager), rustc`, configure checks) |
 
 What r-lib and Posit packages actually do: rlang, vctrs, cli, purrr, lubridate
 are plain C; dplyr dropped Rcpp in 1.0.0 and now writes C++ directly against
-`<Rinternals.h>` with `R_NO_REMAP`; `later` was ported from C++/Rcpp to C in
-2026. `readr`, `vroom`, `tidyr`, `haven`, `readxl`, `systemfonts` use `cpp11`.
+`<Rinternals.h>` with `R_NO_REMAP`; `later` is being ported from C++/Rcpp to C
+(the dev version on GitHub main — CRAN 1.4.8 still imports Rcpp). `readr`,
+`vroom`, `tidyr`, `haven`, `readxl`, `systemfonts` use `cpp11`.
 So "r-lib style" does not mean "C++ is banned", it means C is the default for
 new hot kernels and C++ is chosen for real C++ needs.
 

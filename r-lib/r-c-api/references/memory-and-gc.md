@@ -26,7 +26,7 @@ everything reachable from it.
 1. **Balance.** Every `PROTECT()` in a function must be matched by an
    `UNPROTECT()` before that function returns. A function may only unprotect what
    it protected itself. Unbalanced protection produces
-   `"stack imbalance in .Call"` warnings and, worse, leaks that eventually
+   `stack imbalance in '.Call'` warnings and, worse, leaks that eventually
    overflow the (default 10,000 entry) protection stack.
 2. **Caller protects arguments.** The caller keeps every argument alive for the
    full duration of the callee. Inside a `.Call` entry point, the incoming
@@ -167,7 +167,7 @@ is often the cheapest way to release package-level state.
 |---|---|---|
 | Lifetime | until the `.Call` returns, or an error/interrupt | until `R_Free()` |
 | Freed for you | yes | no — including on error |
-| Zeroed | no (`S_alloc()` zeroes) | no |
+| Zeroed | no (`S_alloc()` zeroes) | yes (`calloc`) |
 | Use for | temporary buffers inside one call | state that outlives the call (external pointers) |
 | Alignment | guaranteed for `double` only (`R_allocLD()` for `long double`) | as `malloc` |
 

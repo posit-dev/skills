@@ -26,8 +26,8 @@ Read the floor from `DESCRIPTION` first. Then:
   needs `Depends: R (>= 4.3.0)`. With a 4.1 floor, write C99-compatible code and
   declare nothing; C17/C23 compilers compile C99 code without complaint.
 - **C++**: `CXX_STD` must not ask for more than the floor's toolchain provides.
-  C++17 is the default from R 4.4.0 (4.3.0 in some places in R-exts); on an
-  older floor stay with C++14 unless you also bump `Depends`.
+  C++17 is the default from R 4.3.0; on an older floor stay with C++14 unless
+  you also bump `Depends`.
 - **`Makevars.ucrt`** is only read by R ≥ 4.2.0; older R reads `Makevars.win`.
   If you ship a Windows Makevars at all, keep both in sync.
 
@@ -70,20 +70,23 @@ plausible floor. Patch releases matter: `Rf_allocLang` appears in **4.4.1**, not
 
 | Available | Entry points |
 |---|---|
-| ≤ 3.4 | `PROTECT_WITH_INDEX`, `REPROTECT`, `R_ToplevelExec`, `Rf_GetOption1`, `R_ExecWithCleanup`, `R_forceAndCall`, `Rf_shallow_duplicate`, `R_tryCatch`, `R_tryCatchError`, `R_withCallingErrorHandler`, `R_lsInternal3`, `MAYBE_SHARED`, `MAYBE_REFERENCED`, `MARK_NOT_MUTABLE` |
+| ≤ 3.4 | `PROTECT_WITH_INDEX`, `REPROTECT`, `R_ToplevelExec`, `Rf_GetOption1`, `R_ExecWithCleanup`, `R_forceAndCall`, `Rf_shallow_duplicate`, `R_tryCatch`, `R_tryCatchError`, `R_lsInternal3`, `MAYBE_SHARED`, `MAYBE_REFERENCED`, `MARK_NOT_MUTABLE` |
 | 3.0.0 | `R_xlen_t`, `XLENGTH`, `R_CheckStack2` |
 | 3.5.0 | `REAL_RO`, `INTEGER_RO`, `LOGICAL_RO`, `DATAPTR_RO`, `STRING_PTR_RO`, `DATAPTR_OR_NULL`, `INTEGER_GET_REGION`, `REAL_GET_REGION`, `R_UnwindProtect`, `R_MakeUnwindCont` |
+| 4.0.0 | `R_withCallingErrorHandler` |
 | 4.2.0 | `R_existsVarInFrame` |
 | 4.4.1 | `Rf_allocLang` |
 | 4.5.0 | `ANY_ATTRIB`, `CLEAR_ATTRIB`, `VECTOR_PTR_RO`, `Rf_charIsASCII`, `Rf_charIsUTF8`, `Rf_charIsLatin1`, `Rf_isDataFrame`, `Rf_asBool`, `Rf_asRboolean`, `R_getVar`, `R_getVarEx`, `R_mkClosure`, `R_ClosureFormals`, `R_ClosureBody`, `R_ClosureEnv`, `R_ParentEnv` |
 | 4.6.0 | `R_class`, `R_mapAttrib`, `R_getAttributes`, `R_hasAttrib`, `R_nrow`, `R_ncol`, `R_altrep_class_name`, `Rf_isScalarString`, `R_resizeVector`, `R_allocResizableVector`, `R_envSymbols`, `R_getRegisteredNamespace` |
 
 Removed or hidden along the way (so unusable regardless of how old your floor
-is, because the code still has to compile on current R): `VECTOR_PTR` (throws at
-runtime), `SETLENGTH`, `TRUELENGTH`, `EXTPTR_PTR`, `Rf_isFrame`, `*0` accessors
-(`LOGICAL0`, `REAL0`, …) and `DATAPTR` as a documented entry point — gone in
-4.6.0. `Rf_GetOption`, `R_lsInternal` and `R_nchar` were removed from the
-headers outright in 4.6.0 (no shim, no warning: the code no longer compiles).
+is, because the code still has to compile on current R): `VECTOR_PTR` (removed
+in 4.6.0 — in 4.5.x it compiled and threw at runtime), `SETLENGTH`,
+`TRUELENGTH`, `EXTPTR_PTR`, `Rf_isFrame`, the `*0` accessors (`LOGICAL0`,
+`REAL0`, …) and `DATAPTR` as a documented entry point (it is still declared in
+the 4.6.1 headers for Bioconductor packages, but `R CMD check` reports it).
+`Rf_GetOption`, `R_lsInternal` and `R_nchar` were removed from the headers
+outright in 4.6.0 (no shim, no warning: the code no longer compiles).
 `Calloc`/`Realloc`/`Free` were removed in 4.5.0; `R_Calloc`/`R_Realloc`/
 `R_Free` (in `R_ext/RS.h`) are present in 4.1.0 (checked) and later, so use
 them unguarded on any floor from 4.1.

@@ -197,7 +197,7 @@ Verify with `nm -g pkg.so | grep " T "`. On Windows the equivalent is a
   `f(void)` rather than `f()`, and don't rely on pre-C23 implicit conversions.
 - For C++ use `SystemRequirements: C++17` **and** `CXX_STD = CXX17` in
   `src/Makevars`; they must agree or check complains. C++17 is the default from
-  R 4.4.0; C++20 from R 4.6.0.
+  R 4.3.0; C++20 from R 4.6.0.
 - Guard newer API with `#if R_VERSION >= R_Version(4, 5, 0)` (`<Rversion.h>`).
   dplyr's `src/dplyr.h` is the reference for backport shims; see
   `r-version-compat.md` when the package's R floor is below 4.5.
@@ -206,18 +206,20 @@ Verify with `nm -g pkg.so | grep " T "`. On Windows the equivalent is a
 
 Since 2024 R has been actively restricting the C API: an entry point is API only
 if it is declared in an installed header **and** documented in Writing R
-Extensions. R 4.6.0 removed or hid `VECTOR_PTR` (now throws at runtime),
-`DATAPTR`, `SETLENGTH`, `TRUELENGTH`, `NAMED`/`SET_NAMED`, `OBJECT`,
-`IS_S4_OBJECT`, `EXTPTR_*`, `Rf_isFrame`, `*0` accessors, and turned a batch of
-former NOTEs (`STRING_PTR`, `BODY`/`FORMALS`/`CLOENV`, `SET_TYPEOF`,
-`Rf_findVarInFrame3`, `Rf_GetOption`, `R_lsInternal`, the `PR*` promise
-accessors) into **WARNINGs**. A few of them went further and were removed from
-the headers outright in 4.6.0 — `Rf_GetOption`, `R_lsInternal` and `R_nchar` no
-longer compile.
+Extensions. R 4.6.0 removed or hid `VECTOR_PTR` (removed outright — in 4.5.x it
+compiled and threw at runtime), `SETLENGTH`, `TRUELENGTH`, `NAMED`/`SET_NAMED`,
+`OBJECT`, `IS_S4_OBJECT`, `EXTPTR_*`, `Rf_isFrame`, the `*0` accessors and
+`DATAPTR` (still declared in the 4.6.1 headers for Bioconductor packages, but
+reported as non-API all the same), and turned a batch of former NOTEs
+(`STRING_PTR`, `BODY`/`FORMALS`/`CLOENV`, `SET_TYPEOF`, `Rf_findVarInFrame3`,
+the `PR*` promise accessors) into **WARNINGs**. A few went further and were
+removed from the headers outright in 4.6.0 — `Rf_GetOption`, `R_lsInternal` and
+`R_nchar` no longer compile.
 
 - Check with `tools:::funAPI()`; replace per the table in
   `r-api-cookbook.md` (from WRE §6.23 "Moving into C API compliance"). The list
-  of what R CMD check will not accept is `tools:::nonAPI()`.
+  of what R CMD check will not accept is the character vector
+  `tools:::nonAPI` (no parentheses — it is data, not a function).
 - `R CMD check` reports "Found non-API calls to R: ..." — fix, don't suppress.
 - R's own taxonomy has four statuses: **API**, **experimental** (public, usable,
   may change — `R CMD check` calls these `eapi`), **embedding** (for front-ends

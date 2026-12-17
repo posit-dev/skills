@@ -150,8 +150,10 @@ report the change finished.
     `IS_S4_OBJECT`, `LEVELS`, `NAMED`, `STRING_PTR`, `VECTOR_PTR`, `DATAPTR`.
     Replace per the table in `r-api-cookbook.md`, or check what
     `tools:::funAPI()` says about the entry point. Some of them are gone rather
-    than noisy: `Rf_GetOption`, `R_lsInternal` and `R_nchar` were removed from
-    the headers in R 4.6.0, and `VECTOR_PTR` throws at runtime.
+    than noisy: `Rf_GetOption`, `R_lsInternal`, `R_nchar` and `VECTOR_PTR` were
+    removed from the headers in R 4.6.0 (in 4.5.x `VECTOR_PTR` still compiled
+    and threw at runtime). `DATAPTR` is still declared in the 4.6.1 headers for
+    Bioconductor packages, but it is reported as non-API all the same.
 41. `void f()` prototypes (`-Wstrict-prototypes` needs `f(void)`), and C23
     keyword clashes: `bool`, `true`, `false`, `nullptr` used as identifiers.
     Packages compile as C23 from R 4.5.0.
@@ -177,11 +179,14 @@ often missed when the code looks right.
 47. Environment and attribute access assumed to be side-effect free: `R_getVar()`
     triggers active bindings and forces promises, `R_nrow()`/`R_ncol()` may
     dispatch on `dim` — protect across them and hold no pointers.
-48. `Rf_isInteger()` used to gate integer-only code: it is true for factors.
-    Likewise `Rf_isNewList(R_NilValue)` is true and
+48. `TYPEOF(x) == INTSXP` used to gate integer-only code: it is true for
+    factors, while `Rf_isInteger()` is false for them, so the two are not
+    interchangeable. Likewise `Rf_isNewList(R_NilValue)` is true and
     `Rf_isVectorAtomic(R_NilValue)` is false, unlike the R predicates.
-49. `R_ParentEnv()` called on `R_EmptyEnv` (it errors), or a binding removed by
-    any route other than `Rf_defineVar(sym, R_UnboundValue, env)`.
+49. `R_ParentEnv()` called on `R_EmptyEnv`: it returns `R_NilValue`, not an
+    error, so a parent walk has to stop on `env == R_EmptyEnv` (or on
+    `R_NilValue`) rather than on an error. Or a binding removed by any route
+    other than `Rf_defineVar(sym, R_UnboundValue, env)`.
 50. A closure's body inspected as a language object: any function not from
     `parse()` may be byte-compiled. Use `R_ClosureExpr()` and check
     `R_BytecodeExpr()` first.
