@@ -120,14 +120,14 @@ Report each finding as file, line, the pattern, and the fix.
 
 | File | Contents |
 |---|---|
-| `references/r-api-cookbook.md` | entry points, types, vectors and lengths, strings and encoding, lists and attributes, calling R from C, errors, interrupts, progress bars from C, RNG, printing, non-API replacement table |
+| `references/r-api-cookbook.md` | entry points, types, vectors and lengths, strings and encoding, lists and attributes, calling R from C, errors, interrupts, progress bars from C, RNG, printing, Rmath and numerical code, non-API replacement table |
 | `references/memory-and-gc.md` | the GC model, protection rules and idioms, error exits, `R_alloc` vs `R_Calloc`, state that outlives a call, external pointers and finalizers, "never modify inputs", ALTREP data pointers |
 | `references/package-integration.md` | `src/` layout, registration and `init.c`, entry point naming, `Makevars` rules, C standards, the tightening C API, portability rules, threads and OpenMP, C APIs for other packages (including cli's progress bar C API), complete worked example, submission checklist |
 | `references/style.md` | the recommended plain-C conventions first (layout, naming, protection counting, errors, globals, formatting), then the rlang/vctrs dialect: `r_obj*`, `KEEP`/`FREE`, `r_abort`, shelter objects, clang-format; plus what neither dialect does |
 | `references/r-version-compat.md` | C99∩C23 rules, `R_VERSION` guards and backport shims, a table of which entry points exist from which R version, version-independent spellings, testing on the old R |
 | `references/testing-and-debugging.md` | test patterns and the edge-case matrix, rchk, gctorture, valgrind, ASAN/UBSAN, allocation profiling, lldb/gdb |
 | `references/ci-and-checks.md` | the CI layers, setting up the R-hub workflow (`rhub_setup()`/`rhub_check()`), the platform table (rchk, valgrind, clang-asan, clang-ubsan, gcc-asan, m1-san, c23, lto, nold), running the r-hub containers locally with `r-check`, local flags and env knobs |
-| `references/review-checklist.md` | 41 bug patterns to check, with fixes, and a mechanical grep pass |
+| `references/review-checklist.md` | 51 bug patterns to check, with fixes, and a mechanical grep pass |
 | `references/cpp-alternatives.md` | when to use `cpp11`, `Rcpp`, or `extendr`, and how C and C++ interoperate |
 
 ## Sources
@@ -136,4 +136,6 @@ Writing R Extensions (Creating R packages §1, System and foreign language
 interfaces §5, The R API §6, Debugging §4); R NEWS for 4.5.0 and 4.6.0 and the
 installed headers of R 2.15.3–4.6.1 (for the version floors); Kalibera's "Common
 PROTECT errors" and rchk documentation; the R-hub and r-lib/actions
-documentation; and the `src/` of r-lib/rlang, r-lib/vctrs and r-lib/cli.
+documentation; the `src/` of r-lib/rlang, r-lib/vctrs and r-lib/cli; and
+[r-internals](https://hadley.github.io/r-internals/) — the per-entry-point
+status of each API function, and the traps recorded with it.

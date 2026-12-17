@@ -6,7 +6,8 @@ then crash on CRAN under `gctorture()`.
 
 Source: Writing R Extensions §5.9.1 (handling the effects of garbage collection),
 §5.9.13 (named objects and copying), §5.13 (external pointers), §6.1 (memory
-allocation), §6.23.7 (attributes).
+allocation), §6.23.7 (attributes); and
+[r-internals](https://hadley.github.io/r-internals/) (protection, memory).
 
 ## The model in one paragraph
 
@@ -39,6 +40,15 @@ everything reachable from it.
    like plain accessors. Do not reason about which calls "probably don't
    allocate".
 
+   The mechanism behind the rule: a collection can only start inside an
+   allocation (`Rf_allocVector()`, `Rf_cons()`, `Rf_install()`, `Rf_mkString()`,
+   …). Plain accessors (`REAL()`, `TYPEOF()`, `STRING_ELT()`, `CAR()`) trigger
+   none — except on an ALTREP input, where `REAL()`/`INTEGER()`/`DATAPTR`
+   materialise the object and therefore allocate. That distinction is what makes
+   hoisting a data pointer out of a loop safe when the accessor is one that
+   cannot allocate — but it is never a licence to skip a `PROTECT()`, because
+   the call you did not suspect is very often one that allocates.
+
 ## `PROTECT` protects the object, not the variable
 
 ```c
@@ -67,7 +77,7 @@ UNPROTECT(1);
 
 `UNPROTECT_PTR()` is documented as dangerous (it unprotects an object from
 anywhere in the stack, breaks with duplicates and with `PROTECT_WITH_INDEX`).
-Do not use it. `R_NewPreciousMSet`/`R_PreserveInMSet` are parser internals.
+Do not use it.
 
 ## Do not solve GC with more PROTECT
 
@@ -140,6 +150,12 @@ Two ways to make that safe, in order of preference:
    a fresh top-level context (no handlers visible, blocks interrupts) — it is
    for finalizer-like work, not general error handling.
 
+   From C++ the cleanup callback throws a C++ exception to unwind the C++ stack
+   and then resumes R's `longjmp`. That needs a continuation token: create it
+   with `R_MakeUnwindCont()`, `PROTECT()` it, pass it as the `cont` argument of
+   `R_UnwindProtect()`, and call `R_ContinueUnwind(cont)` at the end of the
+   cleanup. Plain C passes `R_NilValue`.
+
 If the caller is an R function, an `on.exit(..., add = TRUE)` in the R wrapper
 is often the cheapest way to release package-level state.
 
@@ -174,6 +190,12 @@ for (R_xlen_t i = 0; i < n; ++i) {
 
 `R_alloc()` is not thread-safe and must not be used off the main thread.
 `alloca()` is not portable; use `R_alloc()`.
+
+If the memory should be visible to R, returnable to R, or simply GC-managed,
+allocate a `RAWSXP` and work inside `RAW(x)` instead of reaching for
+`R_Calloc()`: you get GC lifetime (no finalizer, no leak on error) and suitable
+alignment. Use `R_Calloc()` when the buffer must outlive the call with no R
+home, or is too large for the R heap.
 
 ## State that outlives the call
 
@@ -221,15 +243,22 @@ The GC does not know about that pointer and will free the object. Choose one of:
   type marker, the `prot` slot for R-heap memory the pointer refers to. A
   saved-and-reloaded external pointer becomes `NULL`, so always check.
   Finalizers may run at almost any point, and the interpreter is not reentrant:
-  free and clear, nothing more.
+  free and clear, nothing more. If the cleanup has to run *R code*, use a weak
+  reference instead: `R_MakeWeakRef(key, val, fin, onexit)` runs the R function
+  `fin` when `key` is collected (`R_MakeWeakRefC()` takes a C finalizer).
 
 - **`R_PreserveObject()` / `R_ReleaseObject()`** for an R object that must
   survive across `.Call`s with no R-level home. It is an internal list, less
-  efficient than the protection stack, and "should be used sparingly". You own
-  the release: usually a finalizer or an `R_unload_<pkg>()` hook. Prefer giving
-  the object an R-level home (a package environment, or an attribute on the
-  object the caller keeps). Each `R_PreserveObject()` needs exactly one
-  `R_ReleaseObject()`.
+  efficient than the protection stack, and "should be used sparingly".
+  `R_PreserveObject()` itself allocates (so it can error out of memory), and
+  `R_ReleaseObject()` searches that list linearly — preserving and releasing
+  many objects degrades quadratically. For a large and changing set of objects,
+  make one precious multi-set with `R_NewPreciousMSet(n)`, preserve the set
+  itself, and add and remove members with `R_PreserveInMSet()` and
+  `R_ReleaseFromMSet()`. You own the release: usually a finalizer or an
+  `R_unload_<pkg>()` hook. Prefer giving the object an R-level home (a package
+  environment, or an attribute on the object the caller keeps). Each
+  `R_PreserveObject()` needs exactly one `R_ReleaseObject()`.
 
 - **A package-level R environment** created in `.onLoad()` is the usual home
   for cached R objects in an r-lib style package: the object is reachable from R

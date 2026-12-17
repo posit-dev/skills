@@ -53,7 +53,10 @@ Rules:
   reported or missing. The reverse (aliasing `ATTRIB` to `ANY_ATTRIB` for new
   R) breaks the moment the old spelling is removed.
 - The idiom is what dplyr's `src/dplyr.h` does; WRE §6.23.9 "Some backports"
-  documents the same approach. Copy the shape, not the list.
+  documents the same approach, and the appendix of
+  [r-internals](https://hadley.github.io/r-internals/compliance.html) collects a
+  tested backport block (`R_class`, `R_resizeVector`, `R_duplicateAsResizable`,
+  `DATAPTR_RW`, …). Copy from those before writing your own shim.
 - `#include <Rversion.h>` wherever `R_VERSION` is used. `R.h` does not include
   it, and a guard whose macro is undefined silently compiles the wrong branch.
 
@@ -76,12 +79,24 @@ plausible floor. Patch releases matter: `Rf_allocLang` appears in **4.4.1**, not
 | 4.6.0 | `R_class`, `R_mapAttrib`, `R_getAttributes`, `R_hasAttrib`, `R_nrow`, `R_ncol`, `R_altrep_class_name`, `Rf_isScalarString`, `R_resizeVector`, `R_allocResizableVector`, `R_envSymbols`, `R_getRegisteredNamespace` |
 
 Removed or hidden along the way (so unusable regardless of how old your floor
-is, because the code still has to compile on current R): `VECTOR_PTR`,
-`SETLENGTH`, `TRUELENGTH`, `EXTPTR_PTR`, `Rf_isFrame`, `*0` accessors
+is, because the code still has to compile on current R): `VECTOR_PTR` (throws at
+runtime), `SETLENGTH`, `TRUELENGTH`, `EXTPTR_PTR`, `Rf_isFrame`, `*0` accessors
 (`LOGICAL0`, `REAL0`, …) and `DATAPTR` as a documented entry point — gone in
-4.6.0. `Calloc`/`Realloc`/`Free` were removed in 4.5.0; `R_Calloc`/`R_Realloc`/
+4.6.0. `Rf_GetOption`, `R_lsInternal` and `R_nchar` were removed from the
+headers outright in 4.6.0 (no shim, no warning: the code no longer compiles).
+`Calloc`/`Realloc`/`Free` were removed in 4.5.0; `R_Calloc`/`R_Realloc`/
 `R_Free` (in `R_ext/RS.h`) are present in 4.1.0 (checked) and later, so use
 them unguarded on any floor from 4.1.
+
+Several rows above are *experimental* in R's own classification rather than
+plain API — `R_forceAndCall` and `R_lsInternal3` (≤ 3.4), `R_nrow`, `R_ncol`,
+`R_mapAttrib`, `R_envSymbols` (4.6.0). They are usable, but they may change
+without a deprecation cycle, so keep them behind your own wrapper.
+
+In `Rmath.h`, `wilcox_free()` and `signrank_free()` are declared only from
+R 4.2.0: on an earlier floor declare them yourself
+(`extern void wilcox_free(void);`) if you call the Wilcoxon or signrank
+distributions.
 
 One caveat on the oldest rows: `NAMED`, `MAYBE_SHARED` and `MARK_NOT_MUTABLE`
 existed as declarations long before they meant what they mean now. Reference

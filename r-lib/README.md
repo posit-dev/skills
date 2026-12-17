@@ -87,17 +87,18 @@ Write, review, and debug C code in R packages in the style of r-lib packages. Us
 **Organization**: Uses progressive disclosure with reference files. `SKILL.md` is an index that routes the agent to the reference it needs before editing; the substance lives in `references/`:
 
 - `memory-and-gc.md` — the GC model, protection rules and idioms, scratch memory, state that outlives a call, external pointers and finalizers
-- `r-api-cookbook.md` — entry points, types, vectors, strings and encoding, lists, calling R from C, errors, interrupts, progress bars from C, RNG, and the non-API replacement table
+- `r-api-cookbook.md` — entry points, types, vectors, strings and encoding, lists, calling R from C, errors, interrupts, progress bars from C, RNG, Rmath and numerical code, and the non-API replacement table
 - `package-integration.md` — `src/` layout, `init.c` registration, `Makevars`, C standards, portability rules, threads, cross-package C APIs (including cli's progress bar C API), and a complete worked example
 - `style.md` — the recommended plain-C conventions first (layout, naming, protection counting, errors, globals, formatting), then the rlang/vctrs dialect (`r_obj*`, `KEEP`/`FREE`, `r_abort`, shelter objects, clang-format)
 - `r-version-compat.md` — supporting an older R floor: C99∩C23 rules, `R_VERSION` guards and backport shims, a table of version floors per entry point, version-independent spellings, and testing on the old R
 - `testing-and-debugging.md` — the edge-case matrix, rchk, gctorture, valgrind, ASAN/UBSAN, profiling, debuggers
 - `ci-and-checks.md` — the CI layers, setting up the R-hub workflow (`rhub_setup()`/`rhub_check()`) and running it on a schedule, the R-hub platform table for the compiled-code checks, running the r-hub containers locally with `r-check`, and local knobs (`R_GCTORTURE`, `VALGRIND_OPTS`, warning flags)
-- `review-checklist.md` — 41 bug patterns with fixes, plus a mechanical grep pass
+- `review-checklist.md` — 51 bug patterns with fixes, plus a mechanical grep pass
 - `cpp-alternatives.md` — when to reach for `cpp11`, `Rcpp`, or `extendr`
 
 **Resources**: This skill synthesizes guidance from:
 - Writing R Extensions: "Creating R packages", "System and foreign language interfaces", "The R API", and "Debugging"
+- [r-internals](https://hadley.github.io/r-internals/) ([hadley/r-internals](https://github.com/hadley/r-internals)): a Quarto book documenting R's C API entry point by entry point, with each entry point's API status (API, experimental, embedding, non-API), R version floor, protection and error behaviour, and the traps that go with it
 - R NEWS for 4.5.0 and 4.6.0 and the installed headers of R 2.15.3–4.6.1 (the C API tightening of 2024–2026, and the version floors in `r-version-compat.md`)
 - Tomas Kalibera's [Common PROTECT errors](https://blog.r-project.org/posts/common-protect-errors/) and the [rchk](https://github.com/kalibera/rchk) documentation
 - [R-hub](https://github.com/r-hub/rhub) platforms for rchk, valgrind and the sanitizers, the [r-hub containers](https://r-hub.github.io/containers/), and the [r-hub actions](https://github.com/r-hub/actions) workflow and platform list

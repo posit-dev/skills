@@ -228,7 +228,10 @@ R -d lldb --vanilla        # or: R -d gdb --vanilla
 - macOS: `R CMD INSTALL --dsym pkg` keeps symbols for lldb.
 - `gdb -p <pid>` attaches to a live session; `R -d gdb --vanilla` plus the
   crashing input gets a core dump.
-- "segfault from C stack overflow": add `R_CheckStack()` or a depth limit.
+- "segfault from C stack overflow": add `R_CheckStack()` or a depth limit —
+  `R_CheckStack()` is not available on every platform, so prefer removing the
+  deep recursion (or counting depth yourself) rather than relying on the check
+  alone.
 - `nm -pg src/pkg.so` lists undefined (`U`) symbols: unexpected ones mean you
   call something outside the R API or available only on your platform.
 - For thread problems: `helgrind`, ThreadSanitizer, and `-DTHREADCHECK` builds.

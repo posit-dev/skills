@@ -172,17 +172,27 @@ Verify with `nm -g pkg.so | grep " T "`. On Windows the equivalent is a
 
 Since 2024 R has been actively restricting the C API: an entry point is API only
 if it is declared in an installed header **and** documented in Writing R
-Extensions. R 4.6.0 removed or hid `VECTOR_PTR`, `DATAPTR`, `SETLENGTH`,
-`TRUELENGTH`, `NAMED`/`SET_NAMED`, `OBJECT`, `IS_S4_OBJECT`, `EXTPTR_*`,
-`Rf_isFrame`, `*0` accessors, and turned a batch of former NOTEs (`STRING_PTR`,
-`BODY`/`FORMALS`/`CLOENV`, `SET_TYPEOF`, `Rf_findVarInFrame3`, `Rf_GetOption`,
-`R_lsInternal`, the `PR*` promise accessors) into **WARNINGs**.
+Extensions. R 4.6.0 removed or hid `VECTOR_PTR` (now throws at runtime),
+`DATAPTR`, `SETLENGTH`, `TRUELENGTH`, `NAMED`/`SET_NAMED`, `OBJECT`,
+`IS_S4_OBJECT`, `EXTPTR_*`, `Rf_isFrame`, `*0` accessors, and turned a batch of
+former NOTEs (`STRING_PTR`, `BODY`/`FORMALS`/`CLOENV`, `SET_TYPEOF`,
+`Rf_findVarInFrame3`, `Rf_GetOption`, `R_lsInternal`, the `PR*` promise
+accessors) into **WARNINGs**. A few of them went further and were removed from
+the headers outright in 4.6.0 — `Rf_GetOption`, `R_lsInternal` and `R_nchar` no
+longer compile.
 
 - Check with `tools:::funAPI()`; replace per the table in
-  `r-api-cookbook.md` (from WRE §6.23 "Moving into C API compliance").
+  `r-api-cookbook.md` (from WRE §6.23 "Moving into C API compliance"). The list
+  of what R CMD check will not accept is `tools:::nonAPI()`.
 - `R CMD check` reports "Found non-API calls to R: ..." — fix, don't suppress.
-- Experimental (`eapi`) entry points such as `ALTREP`, `DATAPTR_OR_NULL`,
-  `INTEGER_GET_REGION`, `R_forceAndCall` are usable but may change.
+- R's own taxonomy has four statuses: **API**, **experimental** (public, usable,
+  may change — `R CMD check` calls these `eapi`), **embedding** (for front-ends
+  that embed R, never for package code: `R_FlushConsole`, `R_popen`,
+  `R_dot_Last`), and **non-API**. Experimental entry points include `ALTREP`,
+  `DATAPTR_OR_NULL`, `INTEGER_GET_REGION`, `R_forceAndCall`, `R_LockEnvironment`,
+  `R_lsInternal3`, and (in R 4.6.0) `R_nrow`/`R_ncol` and the binding-inspection
+  API; use them, but do not let a package depend on them without a
+  `R_VERSION` guard.
 
 ## Portability rules `R CMD check` and CRAN care about
 

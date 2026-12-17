@@ -5,7 +5,9 @@ crashed, hung, or started returning wrong answers. Work top to bottom; the
 categories are ordered by how often they are the actual bug.
 
 Sources: Tomáš Kalibera's "Common PROTECT errors" (R blog, 2019-04-18) and rchk
-PROTECT guide, Writing R Extensions §5.9.1/§5.16/§6.23, and the r-lib sources.
+PROTECT guide, Writing R Extensions §5.9.1/§5.16/§6.23,
+[r-internals](https://hadley.github.io/r-internals/) for the per-entry-point
+traps in section I, and the r-lib sources.
 
 ## A. Garbage collection and protection
 
@@ -130,10 +132,45 @@ PROTECT guide, Writing R Extensions §5.9.1/§5.16/§6.23, and the r-lib sources
     `R_lsInternal`, `Rf_GetOption`, `SETLENGTH`/`TRUELENGTH`, `OBJECT`,
     `IS_S4_OBJECT`, `LEVELS`, `NAMED`, `STRING_PTR`, `VECTOR_PTR`, `DATAPTR`.
     Replace per the table in `r-api-cookbook.md`, or check what
-    `tools:::funAPI()` says about the entry point.
+    `tools:::funAPI()` says about the entry point. Some of them are gone rather
+    than noisy: `Rf_GetOption`, `R_lsInternal` and `R_nchar` were removed from
+    the headers in R 4.6.0, and `VECTOR_PTR` throws at runtime.
 41. `void f()` prototypes (`-Wstrict-prototypes` needs `f(void)`), and C23
     keyword clashes: `bool`, `true`, `false`, `nullptr` used as identifiers.
     Packages compile as C23 from R 4.5.0.
+
+## I. Per-entry-point traps
+
+Each of these is documented entry by entry in
+[r-internals](https://hadley.github.io/r-internals/). They are the ones most
+often missed when the code looks right.
+
+42. `Rf_getAttrib()` treated as never allocating: it returns a borrowed
+    reference, except `row.names` on a data frame, which expands the compact
+    `c(NA_integer_, -n)` form into a fresh vector. Protect that result.
+43. A C string passed to `Rf_mkChar()`, `Rf_mkCharCE()`, `Rf_mkString()` or
+    `Rf_ScalarString()` without a `NULL` check — all four crash R.
+44. Appending to a pairlist the code does not own: `Rf_listAppend()` mutates its
+    `source` in place. Duplicate first, or build the pairlist yourself.
+45. `R_qsort()` on data containing `NA` (it does not handle them), an in-place
+    sort assumed stable, or `R_orderVector()` output treated as 1-based —
+    `R_qsort*()` ranges are 1-based and `R_orderVector()` indices are 0-based.
+46. `Rf_coerceVector()` return value checked for failure (`NULL`, `R_NilValue`,
+    a falsy `SEXP`): it signals an error instead, so there is nothing to check.
+47. Environment and attribute access assumed to be side-effect free: `R_getVar()`
+    triggers active bindings and forces promises, `R_nrow()`/`R_ncol()` may
+    dispatch on `dim` — protect across them and hold no pointers.
+48. `Rf_isInteger()` used to gate integer-only code: it is true for factors.
+    Likewise `Rf_isNewList(R_NilValue)` is true and
+    `Rf_isVectorAtomic(R_NilValue)` is false, unlike the R predicates.
+49. `R_ParentEnv()` called on `R_EmptyEnv` (it errors), or a binding removed by
+    any route other than `Rf_defineVar(sym, R_UnboundValue, env)`.
+50. A closure's body inspected as a language object: any function not from
+    `parse()` may be byte-compiled. Use `R_ClosureExpr()` and check
+    `R_BytecodeExpr()` first.
+51. `R_tmpnam()` freed with `free()` (use `R_free_tmpnam()`), and `R_CheckStack()`
+    relied on as the only recursion guard — it is not available on every
+    platform.
 
 ## Mechanical pass
 
