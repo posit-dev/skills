@@ -115,9 +115,7 @@ Both forms take identical arguments. The rest of this guide writes the bare `pos
 
 `posit connect` mounts the full `rsconnect` command set, so `posit connect <command>` and `rsconnect <command>` take the same arguments and share the same saved servers. If `rsconnect` is on `PATH` and you cannot get `posit`, run `rsconnect <command>` in place of `posit connect <command>`.
 
-`<framework>` is one of `api`, `bokeh`, `bundle`, `dash`, `fastapi`, `flask`, `git`, `gradio`, `html`, `manifest`, `nodejs`, `notebook`, `panel`, `pyproject`, `quarto`, `shiny`, `streamlit`, `tensorflow`, `voila`. For anything outside that list, `posit connect deploy other-content` prints guidance.
-
-The frameworks and flags depend on the installed version, so confirm against `posit connect deploy --help` rather than this list. If `uv tool run` resolves a stale cached version, add `--refresh`: `uv tool run --refresh --from posit-cli posit ...`.
+The frameworks and flags depend on the installed version, so list them with `posit connect deploy --help`. For content no framework fits, `posit connect deploy other-content` prints guidance. If `uv tool run` resolves a stale cached version, add `--refresh`: `uv tool run --refresh --from posit-cli posit ...`.
 
 ### R content
 
@@ -156,9 +154,9 @@ posit connect deploy quarto script.py    # Python
 rsconnect::deployApp()               # R, rsconnect 1.2.2 or later, from the directory of the script
 ```
 
-Both commands include every file in the directory. Push-button publishing does not cover R scripts, so `deployApp()` is the only R route.
+Both commands include the directory by default. For direct R script publishing use `deployApp()` (no push-button support). The manifest fallback above still applies to prebuilt bundles.
 
-A script deploys like a Quarto document but is a different content type: a `.qmd` is a page to read, a script is a job that writes output.
+A script is a different content type from a Quarto document: a `.qmd` is a page to read, a script is a job that writes output. Keep it a script. Add the front matter, and do not convert it to a `.qmd`.
 
 ---
 
@@ -185,22 +183,9 @@ If the tool is not installed yet, close that gap in Stage 5 first. Then run the 
 
 Compare the result with the target the user named. Three outcomes:
 
-- **An account matches the named target.** The credential path is live. Run no login and no `posit connect add`. Continue to Stage 6 once the other gaps are closed.
-- **The user named no target.** Ask them. List the servers the check found, and ask which one to deploy to, or whether they want a new target instead. Do not pick one for them, and do not deploy to the only saved server because it is the only one.
-- **The target is new, or no account matches it.** This is a gap for Stage 5. Register it with a browser login.
-
-A browser login is the way to register a new target:
-
-```console
-posit connect login https://connect.example.com  # Python
-```
-
-```r
-rsconnect::addServer(url = "https://connect.example.com", name = "myserver")   # R
-rsconnect::connectUser(server = "myserver")
-```
-
-Both forms open a browser flow, so the user approves the login and no key passes through the conversation. The [credentials reference](#credentials-reference) has the details and the pitfalls.
+- **No target named:** Ask which saved or new server to use, even if only one is saved. Use an environment target only on explicit request.
+- **Matching account:** Registration exists. Skip login and carry the selected server into Stage 6.
+- **No match:** Follow the [credentials reference](#credentials-reference) in Stage 5.
 
 ---
 
@@ -208,11 +193,7 @@ Both forms open a browser flow, so the user approves the login and no key passes
 
 When Stages 3 and 4 find a gap, close it, then include the action in your report.
 
-**`posit` not on `PATH`.** With `uv` present, no install is needed:
-
-```console
-uv tool run --from posit-cli posit connect deploy <framework> ./my-app
-```
+**`posit` not on `PATH`.** It can be installed but off `PATH` in this shell, as in IDE-spawned terminals and active virtualenvs. With `uv` present, no install is needed: use the `uv tool run --from posit-cli` prefix from Stage 3.
 
 If the user wants it installed persistently, or `uv tool run` is not viable:
 
@@ -247,8 +228,6 @@ posit-cli writes one for Python content:
 posit connect write-manifest <framework> ./my-app
 ```
 
-Then deploy the manifest with posit-cli if R cannot deploy directly.
-
 **Script front matter missing.** Add the minimal block at the top of the file. Connect takes the content title from `title`, so write a descriptive one.
 
 Python:
@@ -268,7 +247,7 @@ R:
 #' ---
 ```
 
-**No CLI account for the target.** Register it now with a browser login: `posit connect login` for Python, or `rsconnect::addServer()` and `rsconnect::connectUser()` for R. The [credentials reference](#credentials-reference) has the details and the pitfalls. Do not fall back to an API key from the environment. If the browser flow is not available, report that and stop.
+**No matching account.** Follow the [credentials reference](#credentials-reference). If browser login is unavailable and the user did not explicitly select another supported route, report the target and failed command, then stop.
 
 **Dependencies.** rsconnect and posit-cli scan the code and snapshot the required package versions for you, so hand-listing them is rarely necessary. Python content needs a `requirements.txt`. For R, the content's own packages must be installed locally for rsconnect to detect them — `plumber` for a Plumber API, `shiny` for a Shiny app. Install any that are missing from the same P3M repo shown above.
 
@@ -296,19 +275,7 @@ Non-obvious flags: `-t/--title`, `-N/--new` (force a new deployment instead of u
 
 For R, call the function Stage 3 selected. Pass `appTitle` so the content is not named after the directory.
 
-A script deploy sweeps the whole directory. If the directory holds files the script does not need, narrow the selection: name the files in Python (`posit connect deploy quarto script.py helper.py data.csv`) or pass `appFiles` in R (`rsconnect::deployApp(appFiles = c("_quarto.yml", "script.R"))`). A directory with a `_quarto.yml` is a Quarto project — deploy it whole with `posit connect deploy quarto .`.
-
-### If `posit` is not found at deploy time
-
-It can be installed but off `PATH` in this shell. IDE-spawned terminals and active virtualenvs both cause this. Fall back to `uv tool run` as described in Stage 5, with `--from posit-cli`.
-
-### Pre-flight check (optional)
-
-To confirm that the target is reachable and the credentials work before you deploy:
-
-```console
-posit connect details -n myserver
-```
+For a standalone script, narrow the directory to needed files with `posit connect deploy quarto script.py helper.py data.csv` or `rsconnect::deployApp(appFiles = c("script.R", "data.csv"))`. For a whole Quarto project (`_quarto.yml`), publish the directory using the Stage 3 route.
 
 ### When a deploy fails
 
@@ -323,9 +290,8 @@ Python:
 
 R:
 
-- "No account" or auth errors — run `rsconnect::accounts()`. If it is empty, re-run `rsconnect::addServer()`, then `connectUser()` or `connectApiUser()`. Make sure that you used a server function and not `connectCloudUser()`.
+- For account or login errors, repeat Stage 4. Register missing accounts through Stage 5. Check that the account is for Connect, not Connect Cloud.
 - `Found multiple accounts. Please disambiguate by setting server and/or account` — more than one account is linked. Pass `account =` and `server =` explicitly to the deploy call. An interactive R session shows a menu instead, which hangs a headless run.
-- Wrong deploy function — `deployApp()` for directories and apps, `deployDoc()` for a single document, `deploySite()` for a site.
 - Self-signed TLS — pass the CA bundle through the `curl` options, or add the server with the certificate. For a quick test, set `options(rsconnect.check.certificate = FALSE)`.
 - Absolute-path warnings — files with hard-coded absolute paths do not block the deploy, but they are better made relative to the project directory.
 
@@ -375,8 +341,6 @@ Shared credential flags: `-n/--name` (saved server), `-s/--server` (env `CONNECT
 Register the server under a local nickname, then register your user against it:
 
 ```r
-library(rsconnect)
-
 # 1. The server (once per server; the name is a local nickname)
 rsconnect::addServer(url = "https://connect.example.com", name = "myserver")
 
@@ -392,7 +356,3 @@ rsconnect::connectApiUser(
 ```
 
 `connectCloudUser()` authenticates against Connect Cloud, a different service, so it does not work for a Connect server. Use `connectUser()` or `connectApiUser()` here.
-
-### If the login route is not available
-
-Report it and stop. Name the server you tried to register and say which login command failed. Do not search the environment, a `.env` file, or a credential store for a key to fill the gap, and do not ask the user for a key. The next step is theirs to choose.
