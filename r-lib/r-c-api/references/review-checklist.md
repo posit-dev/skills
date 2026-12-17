@@ -99,16 +99,16 @@ Each of these is documented entry by entry in [r-internals](https://hadley.githu
 
 ## Mechanical pass
 
-`scripts/lint-c-api.sh` in this skill runs the machine-checkable items of this list over `src/` (or the paths you give it):
+`assets/lint/lint-c-api.sh` in this skill runs the machine-checkable items of this list over `src/` (or the paths you give it), from the package root:
 
 ```bash
-<skill>/scripts/lint-c-api.sh src/          # or: bash scripts/lint-c-api.sh
-<skill>/scripts/lint-c-api.sh --json src/   # machine-readable, one finding per rule id
+<skill>/assets/lint/lint-c-api.sh src/
+<skill>/assets/lint/lint-c-api.sh --json src/   # machine-readable, one finding per rule id
 ```
 
 The script is a convenience: the same scan is `ast-grep scan --config <skill>/assets/lint/sgconfig.yml src`.
 
-It needs [ast-grep](https://ast-grep.github.io) >= 0.25 (`brew install ast-grep`, `pip install ast-grep-cli`, `npm i -g @ast-grep/cli`): the C patterns need its tree-sitter parse, so comments and string literals never match. Each finding prints the checklist section it comes from (`= review-checklist.md B.8`). Read a finding as a place to look: `error` means the pattern is a bug (a `NA_REAL` comparison, a non-API entry point, a `STRSXP` in `SET_STRING_ELT()`, a CRAN-flagged libc call); `warning` means fix it or justify it with a `// ast-grep-ignore: <rule-id>` comment on the line. Vendored sources (`src/yyjson.c`, `src/rlang/`) are not yours to change: pass the paths you own, or add them to `ignores` in a copy of `assets/lint/sgconfig.yml`.
+It needs [ast-grep](https://ast-grep.github.io) >= 0.25 (`brew install ast-grep`, `pip install ast-grep-cli`, `npm i -g @ast-grep/cli`): the C patterns need its tree-sitter parse, so comments and string literals never match. Each finding prints the checklist section it comes from (`= review-checklist.md B.8`). Read a finding as a place to look: `error` means the pattern is a bug (a `NA_REAL` comparison, a non-API entry point, a `STRSXP` in `SET_STRING_ELT()`, a CRAN-flagged libc call); `warning` means fix it or justify it with a `// ast-grep-ignore: <rule-id>` comment on the line. Vendored sources (`src/yyjson.c`, `src/rlang/`) are not yours to change: pass the paths you own, or list them under `ignores` in `sgconfig.yml` (`"**/yyjson.c"`).
 
 The rules, one YAML file per rule (the file name is the rule id):
 
@@ -128,6 +128,20 @@ The rules, one YAML file per rule (the file name is the rule id):
 | `assets/lint/rules/libc-banned.yml` | `printf`, `sprintf`, `puts`, `rand`, `abort`, `exit`, `system` | H.39 |
 | `assets/lint/rules/non-api-entry-point.yml` | `ATTRIB`, `DATAPTR`, `VECTOR_PTR`, `SETLENGTH`, `Rf_findVar*`, … | H.40 |
 | `assets/lint/rules/r-tmpnam.yml` | `R_tmpnam()` without `R_free_tmpnam()` | I.51 |
+
+**Copying it into a package.** When the pass should be part of the package's own `make` targets and CI — not something that needs the skill installed to run — copy the whole directory rather than the individual files: the script reads `sgconfig.yml` from its own directory, so the copy is self-contained at any path.
+
+```bash
+cp -r <skill>/assets/lint tools/lint-c-api   # mkdir -p tools first if there is no tools/
+```
+
+```make
+check-c:
+	Rscript scripts/check-c.R
+	tools/lint-c-api/lint-c-api.sh src
+```
+
+CI needs ast-grep itself (`pip install ast-grep-cli`, or `ast-grep/action`); that is the only dependency the pass adds. The copy belongs to the package: list its vendored paths under `ignores` in `tools/lint-c-api/sgconfig.yml`, add rules of its own there, and re-copy from a newer skill to pick up upstream rule changes. A package that would rather invoke ast-grep directly can drop the script — `ast-grep scan --config tools/lint-c-api/sgconfig.yml src` is the same scan, and exits 1 only on the `error`-severity rules.
 
 Those rules cannot see the protection bugs, the `TYPEOF` guard you forgot, or a `static SEXP` that is deliberately a symbol. The shell patterns below still cover what a linter cannot:
 
