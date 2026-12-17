@@ -326,7 +326,7 @@ return p_vec;                     /* caller does KEEP(p_vec->shelter) */
 
 ## Formatting
 
-Use the config in `templates/clang-format` (from r-lib/rray, tuned over years to
+Use the config in `assets/clang-format` (from r-lib/rray, tuned over years to
 match the layout `air format .` gives the R code in the same package): copy it to
 `src/.clang-format`, and in a dialect package run
 
