@@ -1,0 +1,15 @@
+id: length-on-vector
+language: C
+severity: warning
+message: >-
+  LENGTH() returns int and errors on long vectors. Use XLENGTH() (Rf_xlength())
+  and R_xlen_t for sizes, offsets and loop counters.
+note: review-checklist.md B.8
+rule:
+  any:
+    - pattern:
+        context: LENGTH($X);
+        selector: call_expression
+    - pattern:
+        context: Rf_length($X);
+        selector: call_expression

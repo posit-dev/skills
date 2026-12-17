@@ -1,0 +1,21 @@
+id: nested-alloc-in-args
+language: C
+severity: warning
+message: >-
+  Two allocating calls in one argument list: argument evaluation order is
+  unspecified, so the intermediate can be collected. Protect each intermediate
+  first, or build the call in steps.
+note: review-checklist.md A.2
+rule:
+  all:
+    - kind: call_expression
+      has:
+        field: function
+        regex: "^Rf_lang[234]$"
+    - has:
+        field: arguments
+        has:
+          kind: call_expression
+          has:
+            field: function
+            regex: "^Rf_lang[234]$"

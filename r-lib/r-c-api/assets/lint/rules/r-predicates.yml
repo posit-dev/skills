@@ -1,0 +1,19 @@
+id: r-predicates
+language: C
+severity: warning
+message: >-
+  Rf_isNumeric() accepts logical and rejects factors, Rf_isVector() is true for
+  lists, and Rf_isFrame() no longer exists (Rf_isDataFrame(), R >= 4.5). Use
+  switch (TYPEOF(x)) plus Rf_inherits().
+note: review-checklist.md D.19
+rule:
+  any:
+    - pattern:
+        context: Rf_isNumeric($X);
+        selector: call_expression
+    - pattern:
+        context: Rf_isVector($X);
+        selector: call_expression
+    - pattern:
+        context: Rf_isFrame($X);
+        selector: call_expression

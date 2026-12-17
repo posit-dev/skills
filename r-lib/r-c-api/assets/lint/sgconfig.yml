@@ -1,0 +1,5 @@
+# ast-grep config for the r-c-api rules. Run with:
+#   ast-grep scan --config <this file> src/
+# or through scripts/lint-c-api.sh, which passes the paths for you.
+ruleDirs:
+  - rules

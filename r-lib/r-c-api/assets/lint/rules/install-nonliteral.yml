@@ -1,0 +1,22 @@
+id: install-nonliteral
+language: C
+severity: warning
+message: >-
+  Rf_install() on a non-literal string: symbols are never collected, so a
+  per-row or user-supplied install grows without bound. Install fixed names
+  once into a static SEXP (a symbol is safe in a static).
+note: review-checklist.md E.25
+rule:
+  all:
+    - kind: call_expression
+    - has:
+        field: function
+        regex: "^Rf_install$"
+    - has:
+        field: arguments
+        has:
+          nthChild: 1
+          not:
+            any:
+              - kind: string_literal
+              - kind: concatenated_string

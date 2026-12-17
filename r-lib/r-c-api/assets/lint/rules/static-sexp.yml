@@ -1,0 +1,12 @@
+id: static-sexp
+language: C
+severity: warning
+message: >-
+  static SEXP: keep only interned symbols (Rf_install()), or protect the value
+  with R_PreserveObject() and release it in the DLL unload handler. A fresh
+  SEXP in a static is collected and then crashes.
+note: review-checklist.md A.7
+rule:
+  any:
+    - pattern: static SEXP $X;
+    - pattern: static r_obj* $X;

@@ -1,0 +1,11 @@
+id: non-api-entry-point
+language: C
+severity: error
+message: >-
+  Non-API entry point: it can change or disappear without notice and R CMD
+  check reports it. Replace it with the documented API (see
+  references/r-api-cookbook.md), or check tools:::funAPI().
+note: review-checklist.md H.40
+rule:
+  kind: identifier
+  regex: "^(ATTRIB|SET_ATTRIB|SET_TYPEOF|SETLENGTH|TRUELENGTH|IS_S4_OBJECT|SET_OBJECT|NAMED|SET_NAMED|LEVELS|ENCLOS|SET_ENCLOS|BODY|SET_BODY|FORMALS|SET_FORMALS|CLOENV|SET_CLOENV|PRVALUE|PRCODE|PRENV|STRING_PTR|VECTOR_PTR|DATAPTR|MARK_NOT_MUTABLE|Rf_allocSExp|Rf_findVar|Rf_findVarInFrame|Rf_findVarInFrame3|R_lsInternal|R_lsInternal3|Rf_GetOption)$"

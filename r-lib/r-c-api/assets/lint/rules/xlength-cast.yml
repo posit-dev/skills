@@ -1,0 +1,9 @@
+id: xlength-cast
+language: C
+severity: warning
+message: >-
+  Casting XLENGTH() to int truncates a long vector's length. Keep the
+  R_xlen_t, or range-check before narrowing.
+note: review-checklist.md B.8
+rule:
+  pattern: (int) XLENGTH($X)

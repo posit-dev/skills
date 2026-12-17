@@ -99,6 +99,36 @@ Each of these is documented entry by entry in [r-internals](https://hadley.githu
 
 ## Mechanical pass
 
+`scripts/lint-c-api.sh` in this skill runs the machine-checkable items of this list over `src/` (or the paths you give it):
+
+```bash
+<skill>/scripts/lint-c-api.sh src/          # or: bash scripts/lint-c-api.sh
+<skill>/scripts/lint-c-api.sh --json src/   # machine-readable, one finding per rule id
+```
+
+It uses [ast-grep](https://ast-grep.github.io) (`brew install ast-grep`, `pip install ast-grep-cli`, `npm i -g @ast-grep/cli`) when it is on PATH, and otherwise falls back to grep over comment-stripped sources, which covers only the token-level rules. Each finding prints the checklist section it comes from (`= review-checklist.md B.8`). Read a finding as a place to look: `error` means the pattern is a bug (a `NA_REAL` comparison, a non-API entry point, a `STRSXP` in `SET_STRING_ELT()`, a CRAN-flagged libc call); `warning` means fix it or justify it with a `// ast-grep-ignore: <rule-id>` comment on the line. Vendored sources (`src/yyjson.c`, `src/rlang/`) are not yours to change: pass the paths you own, or add them to `ignores` in a copy of `assets/lint/sgconfig.yml`.
+
+The rules, one YAML file per rule (the file name is the rule id):
+
+| Rule | Flags | Section |
+|---|---|---|
+| `assets/lint/rules/length-on-vector.yml` | `LENGTH()` and `Rf_length()` | B.8 |
+| `assets/lint/rules/xlength-cast.yml` | `(int) XLENGTH(...)` | B.8 |
+| `assets/lint/rules/protect-in-loop.yml` | `PROTECT()` inside a `for`/`while`/`do` loop | A.6 |
+| `assets/lint/rules/static-sexp.yml` | `static SEXP` and `static r_obj*` declarations | A.7 |
+| `assets/lint/rules/nested-alloc-in-args.yml` | one `Rf_lang*()` call nested in another's arguments | A.2 |
+| `assets/lint/rules/na-comparison.yml` | `== NA_REAL`, `!= NA_REAL` (an int compared to `NA_INTEGER` is fine) | C.16 |
+| `assets/lint/rules/rboolean-na.yml` | `Rboolean x = NA_LOGICAL` | C.15 |
+| `assets/lint/rules/r-predicates.yml` | `Rf_isNumeric()`, `Rf_isVector()`, `Rf_isFrame()` | D.19 |
+| `assets/lint/rules/set-string-elt-value.yml` | `SET_STRING_ELT()` given `Rf_mkString()` | E.21 |
+| `assets/lint/rules/install-nonliteral.yml` | `Rf_install()` on a non-literal string | E.25 |
+| `assets/lint/rules/error-format-string.yml` | `Rf_error()`/`Rf_warning()` with a non-literal format string | E.26 |
+| `assets/lint/rules/libc-banned.yml` | `printf`, `sprintf`, `puts`, `rand`, `abort`, `exit`, `system` | H.39 |
+| `assets/lint/rules/non-api-entry-point.yml` | `ATTRIB`, `DATAPTR`, `VECTOR_PTR`, `SETLENGTH`, `Rf_findVar*`, … | H.40 |
+| `assets/lint/rules/r-tmpnam.yml` | `R_tmpnam()` without `R_free_tmpnam()` | I.51 |
+
+Those rules cannot see the protection bugs, the `TYPEOF` guard you forgot, or a `static SEXP` that is deliberately a symbol. The shell patterns below still cover what a linter cannot:
+
 ```bash
 grep -rn "PROTECT\|UNPROTECT\|KEEP\|FREE" src/*.c        # count them per function
 grep -rn "\bLENGTH(\|\bint n\b" src/                     # long-vector risks

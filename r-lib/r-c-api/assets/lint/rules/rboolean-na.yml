@@ -1,0 +1,10 @@
+id: rboolean-na
+language: C
+severity: warning
+message: >-
+  Rboolean is a two-value enum: NA_LOGICAL (INT_MIN) does not fit. Use int for a
+  three-state flag, or Rf_asBool()/Rf_asRboolean() (R >= 4.5) to reject NA at the
+  boundary.
+note: review-checklist.md C.15
+rule:
+  pattern: Rboolean $X = NA_LOGICAL;
