@@ -128,7 +128,7 @@ Report each finding as file, line, the pattern, and the fix.
 
 | File | Contents |
 |---|---|
-| `references/r-api-cookbook.md` | entry points, types, vectors and lengths, strings and encoding, lists and attributes, calling R from C, errors, interrupts, progress bars from C, RNG, printing, Rmath and numerical code, non-API replacement table |
+| `references/r-api-cookbook.md` | entry points, types, vectors and lengths, strings and encoding, lists and attributes, calling R from C, errors, interrupts, RNG, printing, Rmath and numerical code, non-API replacement table |
 | `references/memory-and-gc.md` | the GC model, protection rules and idioms, error exits, `R_alloc` vs `R_Calloc`, state that outlives a call, external pointers and finalizers, "never modify inputs", ALTREP data pointers |
 | `references/package-integration.md` | `src/` layout, registration and `init.c`, entry point naming, `Makevars` rules, C standards, the tightening C API, portability rules, threads and OpenMP, C APIs for other packages (including cli's progress bar C API), complete worked example, submission checklist |
 | `references/style.md` | the recommended plain-C conventions first (layout, naming, protection counting, errors, globals, formatting), then the rlang/vctrs dialect: `r_obj*`, `KEEP`/`FREE`, `r_abort`, shelter objects, clang-format; plus what neither dialect does |

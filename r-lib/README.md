@@ -87,7 +87,7 @@ Write, review, and debug C code in R packages in the style of r-lib packages. Us
 **Organization**: Uses progressive disclosure with reference files. `SKILL.md` is an index that routes the agent to the reference it needs before editing; the substance lives in `references/`:
 
 - `memory-and-gc.md` — the GC model, protection rules and idioms, scratch memory, state that outlives a call, external pointers and finalizers
-- `r-api-cookbook.md` — entry points, types, vectors, strings and encoding, lists, calling R from C, errors, interrupts, progress bars from C, RNG, Rmath and numerical code, and the non-API replacement table
+- `r-api-cookbook.md` — entry points, types, vectors, strings and encoding, lists, calling R from C, errors, interrupts, RNG, Rmath and numerical code, and the non-API replacement table
 - `package-integration.md` — `src/` layout, `init.c` registration, `Makevars`, C standards, portability rules, threads, cross-package C APIs (including cli's progress bar C API), and a complete worked example
 - `style.md` — the recommended plain-C conventions first (layout, naming, protection counting, errors, globals, formatting), then the rlang/vctrs dialect (`r_obj*`, `KEEP`/`FREE`, `r_abort`, shelter objects, clang-format); `assets/clang-format` holds the formatter config
 - `r-version-compat.md` — supporting an older R floor: C99∩C23 rules, `R_VERSION` guards and backport shims, a table of version floors per entry point, version-independent spellings, and testing on the old R

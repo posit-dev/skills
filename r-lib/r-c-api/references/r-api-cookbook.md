@@ -348,7 +348,7 @@ Rf_warning("NAs introduced by coercion to integer range.");
   `tryCatch()`/`suppressWarnings()` does not see what happens inside.
 - For cleanup on both paths, `R_UnwindProtect()`; see `memory-and-gc.md`.
 - **cli has no C error API.** cli's only exported C API is its progress bars
-  (`<cli/progress.h>`, below); its own C code says as much — "We can't throw a
+  (`<cli/progress.h>`); its own C code says as much — "We can't throw a
   condition from C, unfortunately…" — and reaches `cli_abort()` by evaluating a
   call. So a plain-C package that depends on cli still validates in the R
   wrapper (`cli_abort()` there) and uses `Rf_errorcall()` in C for the rest.
@@ -380,44 +380,8 @@ for (R_xlen_t i = 0; i < n; ++i) {
   available on every platform, so it is a guard, not a fix.
 - `Rf_onintr()` is for front-ends and devices, not package code — packages call
   `R_CheckUserInterrupt()`.
-
-## Progress bars from C
-
-cli's progress bars are the one r-lib C API other packages consume. Add
-`LinkingTo: cli` and `Imports: cli`, then `#include <cli/progress.h>`:
-
-```c
-SEXP ffi_scale_all(SEXP xs) {
-  R_xlen_t n = XLENGTH(xs);
-  SEXP bar = PROTECT(cli_progress_bar((double) n, NULL));
-
-  for (R_xlen_t i = 0; i < n; ++i) {
-    if ((i & 1023) == 0) R_CheckUserInterrupt();
-    scale_one(xs, i);
-    if (CLI_SHOULD_TICK) cli_progress_set(bar, (double) (i + 1));
-  }
-
-  cli_progress_done(bar);
-  UNPROTECT(1);
-  return R_NilValue;
-}
-```
-
-- `cli_progress_bar(total, config)` returns an **unprotected** bar env —
-  `PROTECT()` it, and call `cli_progress_done(bar)` yourself: a C-created bar is
-  not registered in cli's R-level progress list, so nothing terminates it on
-  your way out (including the error path — raise errors after `done()`, or use
-  `R_ExecWithCleanup()`/cleancall, which the header supports).
-- Poll `CLI_SHOULD_TICK` and only then update; that is the documented way to
-  keep the overhead negligible. It is a per-translation-unit `static` pointer
-  into cli's timer: it works only in the file that created the bar, or after
-  `cli_progress_init_timer()` in that file. Elsewhere it is always 0.
-- Strings (`set_name()`, `set_status()`, `set_format()`) are `const char *` and
-  become `Rf_mkString()` — native encoding. Pass ASCII or
-  `Rf_translateChar()`. Keep user text out of `set_format()`, which is
-  glue-evaluated.
-- Bars shorter than `cli.progress_show_after` (2 s) never appear, so don't add
-  one to a 100 ms loop. Full detail and the remaining gotchas:
+- Progress bars from C are cli's `<cli/progress.h>`: the API, a worked loop
+  with the tick/interrupt cadence, and the gotchas are in
   `package-integration.md`.
 
 ## Random numbers
