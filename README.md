@@ -43,6 +43,7 @@ R package development skills for working with the r-lib ecosystem and modern R p
 - **[r-cran-extrachecks](./r-lib/r-cran-extrachecks/)** - Prepare R packages for CRAN submission by checking for common ad-hoc requirements not caught by `devtools::check()`, including documentation standards, DESCRIPTION field formatting, and URL validation
 - **[r-lifecycle](./r-lib/r-lifecycle/)** - Manage R package lifecycle according to tidyverse principles using the lifecycle package, covering deprecation workflows, function/argument renaming, superseding, and experimental stages
 - **[r-package-development](./r-lib/r-package-development/)** - R package development with devtools, testthat, and roxygen2, covering key commands, coding conventions, testing, documentation, and NEWS.md practices
+- **[r-c-api](./r-lib/r-c-api/)** - Write, review, and debug C code in R packages: `.Call` entry points, PROTECT and GC safety, native routine registration, `src/` packaging, ALTREP and encoding, interrupts and RNG, r-lib C conventions, and memory testing with rchk, valgrind, and ASAN
 - **[r-mirai](./r-lib/r-mirai/)** - Async, parallel, and distributed computing in R using mirai, covering explicit dependency passing, daemon setup, parallel mapping with `mirai_map()`, Shiny integration, remote/HPC launchers, and migration from future/parallel
 - **[alt-text](./alt-text/)** - Generate and improve accessible alt text for data visualizations and images in pkgdown sites and Quarto documents, covering vignette code chunks (`fig.alt`), static markdown images, and multi-plot chunks
 

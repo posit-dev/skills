@@ -1,0 +1,163 @@
+# Review checklist for C code in R packages
+
+Use this when reviewing a diff that touches `src/`, or when a package has
+crashed, hung, or started returning wrong answers. Work top to bottom; the
+categories are ordered by how often they are the actual bug.
+
+Sources: Tomáš Kalibera's "Common PROTECT errors" (R blog, 2019-04-18) and rchk
+PROTECT guide, Writing R Extensions §5.9.1/§5.16/§6.23, and the r-lib sources.
+
+## A. Garbage collection and protection
+
+1. **A fresh object left unprotected across any call that might allocate.**
+   ```c
+   SEXP a = Rf_coerceVector(x, INTSXP);   /* BUG: b's allocation can collect a */
+   SEXP b = Rf_coerceVector(y, INTSXP);
+   ```
+   Assume every function allocates — including `Rf_install()`, `PutRNGstate()`,
+   `Rf_getAttrib()`, and `REAL()` on an ALTREP input. rchk also reports
+   `Rf_install()` on a variable string as risky for the same reason.
+2. **Two or more unprotected allocating arguments in one call.** Argument
+   evaluation order is unspecified, so
+   `Rf_lang3(f, Rf_lang2(g, x), Rf_ScalarReal(1))` can lose the inner call.
+   Protect each intermediate, or build the call step by step.
+3. **Passing an unprotected fresh object into a function** that may collect
+   before it reads it, e.g. `Rf_eval(Rf_lang2(fn, x), env)`.
+4. **`UNPROTECT` before the last use of an object**, or on one branch only.
+5. **Protection imbalance** on early return or error branches. `Rf_error()`
+   does not need a balancing `UNPROTECT`, but every normal path does.
+6. **`PROTECT` inside an unbounded loop** without matching release — eventually
+   "protect(): protection stack overflow". Use `PROTECT_WITH_INDEX()` +
+   `REPROTECT()`.
+7. **`static SEXP` caches** that are not symbols, and not preserved with
+   `R_PreserveObject()` (plus a release at unload) or `MARK_NOT_MUTABLE()`.
+
+## B. Lengths, indices, arithmetic
+
+8. `LENGTH()` or `int n` on inputs that may be long vectors: `LENGTH()` errors
+   outright on a long vector. Use `XLENGTH()`/`Rf_xlength()` and `R_xlen_t`
+   everywhere, including loop counters.
+9. `int` overflow in `nrow * ncol`, offsets, or size computations feeding
+   `Rf_allocVector()`/`R_alloc()`.
+10. Integer accumulation that overflows to `INT_MIN`, which **is**
+    `NA_INTEGER`. Accumulate in `double` or `int64_t` and range-check.
+11. 1-based to 0-based index conversion without checking `i < 1 || i > n` and
+    `i == NA_INTEGER` first.
+12. `memcpy`/`memset` on the data pointer of a zero-length vector: the pointer
+    may be `0x1`. Guard with `if (n > 0)`.
+
+## C. NA and logical semantics
+
+13. `LOGICAL(x)[i]` used as a C boolean: `NA_LOGICAL` (`INT_MIN`) is truthy.
+14. Unchecked NA from `Rf_asLogical()`/`Rf_asInteger()`. `Rf_asInteger(3.9)`
+    silently truncates, `Rf_asInteger("abc")` warns and returns NA. For a flag
+    argument use `Rf_asBool()`/`Rf_asRboolean()` (R ≥ 4.5), which error on NA.
+15. Assigning `NA` to an `Rboolean` (a two-value enum).
+16. `x == NA_REAL` (never true). Use `ISNAN()` (NA or NaN) or `ISNA()` (NA
+    only) deliberately; `R_FINITE()` for finite checks, never `isfinite()`.
+17. Forgetting NA propagation for `NA_STRING` (compare by pointer against
+    `NA_STRING`) and for `NA_INTEGER` in arithmetic.
+
+## D. Types and predicates
+
+18. `REAL(x)[i]` / `INTEGER(x)[i]` with no `TYPEOF()` check. The accessor errors
+    with an internal-sounding message; validate at the boundary instead.
+19. `Rf_is*` predicates with S semantics instead of `TYPEOF`:
+    `Rf_isNumeric()` accepts logical and rejects factors; `Rf_isVector()` is
+    true for lists and expressions; `Rf_isFrame()` no longer exists (use
+    `Rf_isDataFrame()`, R ≥ 4.5). Prefer `switch (TYPEOF(x))` plus
+    `Rf_inherits()`.
+20. Classed vectors treated as their base type: a factor is an `INTSXP` with
+    levels (use `Rf_asCharacterFactor()`), `Date` is a `REALSXP`, `POSIXlt` is a
+    list.
+
+## E. Strings and symbols
+
+21. `SET_STRING_ELT(x, i, v)` with a `STRSXP` (`Rf_mkString()`) instead of a
+    `CHARSXP` (`Rf_mkChar()`). Check the argument order of
+    `SET_STRING_ELT(vector, index, value)` and `SET_VECTOR_ELT()`.
+22. `Rf_mkChar()` on non-ASCII bytes with no encoding: use
+    `Rf_mkCharCE(s, CE_UTF8)` / `Rf_mkCharLenCE()`.
+23. Reading `CHAR()` and assuming UTF-8: use `Rf_translateCharUTF8()`.
+24. Writing through `CHAR()` — `CHARSXP`s are interned and shared.
+25. `Rf_install()` on user-supplied or per-row strings. Symbols are never
+    collected, so this grows without bound. Install fixed names once.
+26. `Rf_error(msg)` where `msg` contains user data (format-string bug):
+    `Rf_error("%s", msg)`. `sprintf`/`vsprintf` are flagged by CRAN; use
+    `snprintf()`.
+
+## F. Copying and mutation
+
+27. Mutating a `.Call` argument in place. `.Call` does not copy: check
+    `MAYBE_REFERENCED()`/`MAYBE_SHARED()` and duplicate, or allocate your own
+    result.
+28. Mutating an element of a shallow-duplicated list (the elements are shared).
+29. Returning `Rf_allocVector()` output with slots unfilled: atomic vectors come
+    back as garbage, only `VECSXP`/`STRSXP` are zeroed.
+30. Writable `STRING_PTR`/`VECTOR_PTR`/`DATAPTR` (non-API, removed or hidden by
+    R 4.6). Use `*_PTR_RO()` and the `SET_*_ELT()` writers.
+
+## G. ALTREP
+
+31. `INTEGER()`/`REAL()`/`DATAPTR` on an ALTREP input forces materialisation
+    (`1:10` expands; `1:(2^31)` would need ~16 GB). Use `*_ELT()` for sparse
+    access and `*_GET_REGION()` for chunked scans.
+32. Assuming `DATAPTR_OR_NULL()` is non-NULL — it returns `NULL` for
+    unmaterialised ALTREP. Use it as a fast path, not a guarantee.
+33. Writing through a pointer from an ALTREP object (`DATAPTR_RW` is for ALTREP
+    *method implementations* only).
+34. `*_ELT()` per element in a tight loop over a large ALTREP vector: each call
+    dispatches. Read regions instead.
+
+## H. Control flow, resources, environment
+
+35. `malloc`/`R_Calloc`/`fopen`/locks held across anything that can longjmp
+    (`Rf_error`, `R_CheckUserInterrupt`, allocation failure, `Rf_eval`, a
+    warning turned into an error). Use `R_alloc()` (freed automatically),
+    `R_UnwindProtect()`, `R_ExecWithCleanup()`, or an `on.exit()` in the R
+    wrapper. In C++, a longjmp skips destructors.
+36. `R_alloc()` memory escaping the call (stored in a static, an external
+    pointer, or a struct that outlives `.Call`).
+37. No `R_CheckUserInterrupt()` in a long loop, or one on every iteration.
+38. R API calls from worker threads (OpenMP or pthreads), including `REAL()` on
+    a possibly-ALTREP input, allocation, and `Rf_error()`.
+39. CRAN-flagged libc use: `exit`, `abort`, `printf`/`puts`/`stdout`/`stderr`,
+    `rand`/`srand`, `sprintf`/`vsprintf`. Missing `GetRNGstate()`/
+    `PutRNGstate()` around `unif_rand()`.
+40. Non-API entry points that R CMD check now reports (some as WARNINGs since
+    R 4.6): `ATTRIB`, `SET_ATTRIB`, `SET_TYPEOF`, `Rf_allocSExp`,
+    `Rf_findVar*`, `ENCLOS`, `BODY`/`FORMALS`/`CLOENV`, `PRVALUE`/`PRCODE`,
+    `R_lsInternal`, `Rf_GetOption`, `SETLENGTH`/`TRUELENGTH`, `OBJECT`,
+    `IS_S4_OBJECT`, `LEVELS`, `NAMED`, `STRING_PTR`, `VECTOR_PTR`, `DATAPTR`.
+    Replace per the table in `r-api-cookbook.md`, or check what
+    `tools:::funAPI()` says about the entry point.
+41. `void f()` prototypes (`-Wstrict-prototypes` needs `f(void)`), and C23
+    keyword clashes: `bool`, `true`, `false`, `nullptr` used as identifiers.
+    Packages compile as C23 from R 4.5.0.
+
+## Mechanical pass
+
+```bash
+grep -rn "PROTECT\|UNPROTECT\|KEEP\|FREE" src/*.c        # count them per function
+grep -rn "\bLENGTH(\|\bint n\b" src/                     # long-vector risks
+grep -rn "printf\|sprintf\|puts(\|rand(\|srand(\|abort(\|exit(" src/
+grep -rn "static SEXP\|static r_obj" src/                # uninitialised caches
+grep -rn "\.Call(\"" R/                                  # string symbol lookup
+ls src/init.c                                            # registration present?
+nm -g src/*.so | grep " T "                              # unexpected exports
+R CMD check --as-cran pkg_*.tar.gz
+tools:::funAPI()                                         # is the entry point API?
+```
+
+Then run the memory-safety tools in `testing-and-debugging.md`: rchk and the
+R-hub sanitizer/valgrind platforms are what CRAN's extra checks use, and rchk is
+the tool that actually finds protection bugs. `ci-and-checks.md` has the setup.
+
+## Writing the review
+
+- Report the pattern, the file and line, and the concrete fix. One issue per
+  comment.
+- Distinguish "this crashes" (protection, lengths, NA) from "this is
+  non-portable" (types, flags) from "this is style".
+- If a suspected bug depends on input the tests do not cover, say which input
+  would trigger it and add the test.
