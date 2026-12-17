@@ -106,7 +106,9 @@ Each of these is documented entry by entry in [r-internals](https://hadley.githu
 <skill>/scripts/lint-c-api.sh --json src/   # machine-readable, one finding per rule id
 ```
 
-It uses [ast-grep](https://ast-grep.github.io) (`brew install ast-grep`, `pip install ast-grep-cli`, `npm i -g @ast-grep/cli`) when it is on PATH, and otherwise falls back to grep over comment-stripped sources, which covers only the token-level rules. Each finding prints the checklist section it comes from (`= review-checklist.md B.8`). Read a finding as a place to look: `error` means the pattern is a bug (a `NA_REAL` comparison, a non-API entry point, a `STRSXP` in `SET_STRING_ELT()`, a CRAN-flagged libc call); `warning` means fix it or justify it with a `// ast-grep-ignore: <rule-id>` comment on the line. Vendored sources (`src/yyjson.c`, `src/rlang/`) are not yours to change: pass the paths you own, or add them to `ignores` in a copy of `assets/lint/sgconfig.yml`.
+The script is a convenience: the same scan is `ast-grep scan --config <skill>/assets/lint/sgconfig.yml src`.
+
+It needs [ast-grep](https://ast-grep.github.io) >= 0.25 (`brew install ast-grep`, `pip install ast-grep-cli`, `npm i -g @ast-grep/cli`): the C patterns need its tree-sitter parse, so comments and string literals never match. Each finding prints the checklist section it comes from (`= review-checklist.md B.8`). Read a finding as a place to look: `error` means the pattern is a bug (a `NA_REAL` comparison, a non-API entry point, a `STRSXP` in `SET_STRING_ELT()`, a CRAN-flagged libc call); `warning` means fix it or justify it with a `// ast-grep-ignore: <rule-id>` comment on the line. Vendored sources (`src/yyjson.c`, `src/rlang/`) are not yours to change: pass the paths you own, or add them to `ignores` in a copy of `assets/lint/sgconfig.yml`.
 
 The rules, one YAML file per rule (the file name is the rule id):
 

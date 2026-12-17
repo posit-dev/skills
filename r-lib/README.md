@@ -96,7 +96,7 @@ Write, review, and debug C code in R packages in the style of r-lib packages. Us
 - `review-checklist.md` — 51 bug patterns with fixes, plus a mechanical grep pass
 - `cpp-alternatives.md` — when to reach for `cpp11`, `Rcpp`, or `extendr`
 
-**Tooling**: `scripts/lint-c-api.sh` runs the mechanical pass over `src/` — the ast-grep rules in `assets/lint/` when [ast-grep](https://ast-grep.github.io) is installed, a grep fallback over comment-stripped sources when it is not — and prints the checklist section behind each finding.
+**Tooling**: `scripts/lint-c-api.sh` runs the mechanical pass over `src/` — the ast-grep rules in `assets/lint/`, which need [ast-grep](https://ast-grep.github.io) — and prints the checklist section behind each finding.
 
 **Resources**: This skill synthesizes guidance from:
 - Writing R Extensions: "Creating R packages", "System and foreign language interfaces", "The R API", and "Debugging"
